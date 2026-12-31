@@ -498,6 +498,11 @@ impl TextEngine {
         self.layouts.clear();
     }
 
+    /// Whether a font of this family is loaded.
+    pub fn has_family(&self, name: &str) -> bool {
+        self.fonts.db().faces().any(|f| f.families.iter().any(|x| x.0 == name))
+    }
+
     /// Queues a companion font to be loaded alongside the deferred system font database
     /// instead of parsing it synchronously before frame 1.
     pub fn add_font_deferred(&mut self, bytes: Vec<u8>) {

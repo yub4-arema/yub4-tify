@@ -192,8 +192,12 @@ fn choice_widths(ui: &mut Ui, labels: &[&str]) -> Vec<f32> {
     labels.iter().map(|l| ui.ctx.measure(l, 13.5, Weight::Semibold).x + 28.).collect()
 }
 /// Compact cards next to each other.
-fn columns(ui: &Ui) -> usize {
-    (ui.available_width() / 310.).floor().clamp(2., 4.) as usize
+fn columns(w: f32) -> usize {
+    (w / 310.).floor().clamp(2., 4.) as usize
+}
+/// How many of `n` cards are shown, so that the last line has no gap.
+fn whole_lines(n: usize, cols: usize) -> usize {
+    if n > cols { n - n % cols } else { n }
 }
 pub fn is_liked(uri: &str) -> bool {
     uri == LIKED || uri == LIKED_SONGS_URI
@@ -250,7 +254,7 @@ impl Desk {
                     state(
                         ui,
                         Icon::Search,
-                        tr("Search Mystify"),
+                        tr("Search yub4-tify"),
                         tr("Type in the search bar above to find songs, artists, albums, or playlists"),
                         None,
                     );
@@ -275,11 +279,12 @@ impl Desk {
         let mut selected = self.v.search_filter;
         let full = ui.available_width();
         let gap = 8.;
+        let own = portfolio::on();
         let mut lines: Vec<Vec<(usize, f32)>> = Vec::new();
         let mut line = Vec::new();
         let mut used = 0.;
         for (i, label) in SEARCH_FILTERS.iter().enumerate() {
-            let w = ui.ctx.measure(tr(label), 13.5, Weight::Semibold).x + 26.;
+            let w = ui.ctx.measure(tr(label), 13.5, Weight::Semibold).x + if own { 16. } else { 26. };
             if !line.is_empty() && used + w > full {
                 lines.push(std::mem::take(&mut line));
                 used = 0.;
@@ -295,18 +300,16 @@ impl Desk {
             let mut x = r.left();
             for (i, w) in line {
                 let b = rect(x, r.top() + 1., w, 32.);
-                if pill(
-                    ui,
-                    ("search-filter", i),
-                    b,
-                    tr(SEARCH_FILTERS[i]),
-                    None,
-                    self.v.search_filter == i,
-                ) {
+                let (key, label, on) = (("search-filter", i), tr(SEARCH_FILTERS[i]), self.v.search_filter == i);
+                let clicked = if own { chip(ui, key, b, label, 13.5, on) } else { pill(ui, key, b, label, None, on) };
+                if clicked {
                     selected = i;
                 }
                 x += w + gap;
             }
+        }
+        if own {
+            ui.space(12.);
         }
         selected
     }
@@ -633,7 +636,12 @@ impl Desk {
         let (r, hover) = hit_with(ui, "artist-likes", card, |n| {
             n.label(&title).value(&facts);
         });
-        ui.painter().fill(card, if css::spotify() { 6. } else { 12. }, tone(0.07 + 0.07 * hover));
+        if portfolio::on() {
+            ui.painter().fill(card, 8., tone(0.05 * hover));
+            ui.painter().stroke(card, 8., 1., tone(0.16))
+        } else {
+            ui.painter().fill(card, if css::spotify() { 6. } else { 12. }, tone(0.07 + 0.07 * hover))
+        }
         let art = sub(card, 8., 8., 48., 48.);
         self.cover(ui, art, &artist.art, true, Icon::User);
         let badge = art.max - vec2(6., 6.);
@@ -1097,7 +1105,7 @@ impl Desk {
         let whole = ui.layout_text(s, &TextStyle::new(13.5).wrap(w));
         let l = if open { whole.clone() } else { short.clone() };
         let a = row(ui, l.size.y);
-        ui.painter().text(a.min, &l, MUTED);
+        ui.painter().text(a.min, &l, muted_color());
         if whole.size.y > short.size.y + 1. {
             let a = row(ui, 24.);
             if link_text_ex(ui, ("read", key), a, if open { tr("Show less") } else { tr("Show more") }, 13., Weight::Semibold, WHITE).0 && !self.v.opened.remove(key) {
@@ -1271,9 +1279,18 @@ impl Desk {
             chips.insert(0, (String::new(), tr("All").into()))
         }
         let labels: Vec<_> = chips.iter().map(|c| c.1.as_str()).collect();
-        self.discover_button(ui, &labels);
         let active = chips.iter().position(|c| c.0 == id).unwrap_or(0);
-        if let Some(n) = self.choices(ui, "facets", &labels, active) {
+        let on_card = portfolio::on();
+        let line = on_card.then(|| self.home_card(ui, &labels, h));
+        let mut facets = |ui: &mut Ui| {
+            self.discover_button(ui, &labels);
+            self.choices(ui, "facets", &labels, active)
+        };
+        let picked = match line {
+            Some(line) => ui.in_rect("home-card", line, facets),
+            None => facets(ui),
+        };
+        if let Some(n) = picked {
             let target = Route::Home(chips[n].0.clone());
             if let Some(h) = h {
                 self.v.home_prev = Some(h.clone());
@@ -1289,10 +1306,8 @@ impl Desk {
         if id.is_empty() {
             self.releases_seen();
         }
-        if id.is_empty() && !self.favorite_artists().is_empty() {
-            let favorites = self.favorite_artists().to_vec();
-            self.shelf_strip(ui, tr("Favorite artists"), &favorites);
-            ui.space(12.);
+        if id.is_empty() && !on_card {
+            self.home_favorites(ui)
         }
         let Some(h) = h else { return self.pending(ui, route) };
         if h.sections.is_empty() {
@@ -1347,9 +1362,50 @@ impl Desk {
             self.v.home_prev = None;
         }
     }
+    fn home_favorites(&mut self, ui: &mut Ui) {
+        if !self.favorite_artists().is_empty() {
+            let favorites = self.favorite_artists().to_vec();
+            self.shelf_strip(ui, tr("Favorite artists"), &favorites);
+            ui.space(12.);
+        }
+    }
+    /// The frosted card with the facets and, when they come first, the shortcuts. Returns where
+    /// the facets go. What is behind it is painted with the panel.
+    fn home_card(&mut self, ui: &mut Ui, labels: &[&str], h: Option<&HomeData>) -> Rect {
+        use portfolio::{ABOVE, BELOW, PAD};
+        let (at, w) = (ui.next_pos(), ui.available_width());
+        let room = w - 2. * PAD;
+        let widths = choice_widths(ui, labels);
+        let facets = 32. + 40. * flow(&widths, 8., room).last().map_or(0, |p| p.1) as f32;
+        let entries = h.and_then(|h| self.extra.home_sections(h).first().filter(|s| s.1).map(|s| s.0.cards.len()));
+        let grid = entries.map_or(0., |n| {
+            let cols = columns(room);
+            16. + (whole_lines(n, cols).div_ceil(cols) as f32 * 66. - 8.).max(0.)
+        });
+        let card = rect(at.x, at.y + ABOVE, w, facets + grid + 2. * PAD);
+        let top = at.y - spotify::SIDE;
+        let area = rect(ui.clip.left(), top, ui.clip.width(), card.bottom() + BELOW - top);
+        if !self.v.rendering_old {
+            self.v.scene_area = area;
+        }
+        let scene = portfolio::scene(ui.ctx);
+        portfolio::card(&mut ui.painter(), scene, area, card);
+        ui.space(ABOVE + PAD + facets);
+        sub(card, PAD, PAD, room, facets)
+    }
     fn home_body(&mut self, ui: &mut Ui, h: &HomeData) {
         let sections = self.extra.home_sections(h);
         let mut first = 0;
+        let on_card = portfolio::on();
+        let below = |d: &mut Self, ui: &mut Ui, space: f32| {
+            ui.space(space);
+            if matches!(&d.route, Route::Home(id) if id.is_empty()) {
+                d.home_favorites(ui)
+            }
+        };
+        if on_card && !sections.first().is_some_and(|s| s.1) {
+            below(self, ui, portfolio::PAD + portfolio::BELOW - 32.)
+        }
         for (n, (s, grid)) in sections.into_iter().enumerate() {
             if !grid {
                 self.shelf_strip(ui, &s.title, &s.cards);
@@ -1358,13 +1414,22 @@ impl Desk {
             if n > 0 {
                 ui.space(20.);
             }
-            let cols = columns(ui);
-            let n = s.cards.len();
-            let n = if n > cols { n - n % cols } else { n };
+            let on_card = on_card && n == 0;
+            let pad = if on_card { portfolio::PAD } else { 0. };
+            let cols = columns(ui.available_width() - 2. * pad);
+            let n = whole_lines(s.cards.len(), cols);
             let cells_h = if css::spotify() { 58. } else { ENTRY };
-            for (i, b) in cells(ui, n, cols, vec2(12., 8.), cells_h) {
-                let c = &s.cards[i];
-                self.entry(ui, first + i, b, c, self.audio.is_context_active(&c.uri))
+            let a = Rect { min: ui.next_pos() + vec2(pad, 0.), max: ui.max_rect.max - vec2(pad, 0.) };
+            let used = ui.in_rect_sized("shortcuts", a, |ui| {
+                ui.spacing = 0.;
+                for (i, b) in cells(ui, n, cols, vec2(12., 8.), cells_h) {
+                    let c = &s.cards[i];
+                    self.entry(ui, first + i, b, c, self.audio.is_context_active(&c.uri))
+                }
+            }).1;
+            row(ui, used.y);
+            if on_card {
+                below(self, ui, portfolio::PAD + portfolio::BELOW - 16.)
             }
             first += n;
         }
@@ -1434,7 +1499,7 @@ impl Desk {
             state(ui, Icon::Clock, tr("Nothing played yet"), tr("What you play shows up here"), None);
             return;
         }
-        let cols = columns(ui);
+        let cols = columns(ui.available_width());
         let song = self.audio.now_playing.as_ref().map_or("", |t| &t.uri);
         let now = playing_now(&r.items, song, &self.audio.context_uri);
         let mut before = 0;
@@ -1904,7 +1969,12 @@ impl Desk {
         let z = if tall { b.height() - 96. } else { 96. };
         let art = sub(b, 16., 16., z, z);
         self.card(ui, "best", b, c, self.card_target(c), (art, c.round), |d, ui, r, h| {
-            ui.painter().fill(b, 20., tone(0.07 + 0.05 * h));
+            if portfolio::on() {
+                ui.painter().fill(b, 8., tone(0.05 * h));
+                ui.painter().stroke(b, 8., 1., tone(0.16))
+            } else {
+                ui.painter().fill(b, 20., tone(0.07 + 0.05 * h))
+            }
             d.cover(ui, art, &c.art, c.round, fallback(c));
             let (x, y, w) = if tall { (16., z + 24., b.width() - 32. - 52. * h) } else { (132., 34., b.width() - 148. - 60. * h) };
             text(ui, sub(b, x, y, w, 30.), item_title(&c.uri, &c.title), 22., Weight::Bold, WHITE);
@@ -1972,7 +2042,7 @@ impl Desk {
         let flat = css::spotify();
         let art = if flat { sub(b, 0., 0., b.height(), b.height()) } else { sub(b, 4., 4., ENTRY - 8., ENTRY - 8.) };
         self.card(ui, ("entry", n, &c.uri), b, c, self.card_target(c), (art, false), |d, ui, r, h| {
-            ui.painter().fill(b, if flat { 4. } else { 10. }, tone(if flat { 0.1 + 0.1 * h } else { 0.07 + 0.06 * h }));
+            ui.painter().fill(b, if flat { 4. } else { 10. }, tone(if portfolio::on() { 0.08 * h } else if flat { 0.1 + 0.1 * h } else { 0.07 + 0.06 * h }));
             // Square for artists too, so a grid of these keeps one left edge.
             d.cover(ui, art, &c.art, false, fallback(c));
             let w = b.width() - 82. - 44. * h.max(on as u8 as f32);
@@ -2246,11 +2316,11 @@ impl Desk {
         if let Some(note) = subtitle {
             text(ui, sub(head, 0., 28., head.width() - 96., 20.), note, 11.5, Weight::Regular, MUTED);
         }
-        let all_label = tr("Show all");
+        let all_label = &*show_all();
         let all_w = ui.ctx.measure(all_label, 12.5, Weight::Semibold).x + 12.;
         let all_rect = sub(head, head.width() - all_w, if subtitle.is_some() { 12. } else { 4. }, all_w, 28.);
         let (all_hit, all_hover) = hit(ui, ("strip-all", title), all_rect, all_label);
-        text(ui, all_rect, all_label, 12.5, Weight::Semibold, MUTED.lerp(text_color(), all_hover));
+        text(ui, all_rect, all_label, 12.5, Weight::Semibold, muted_color().lerp(text_color(), all_hover));
         let mut open_all = false;
         if all_hit.clicked() {
             open_all = true;
@@ -2345,7 +2415,7 @@ impl Desk {
             }
             return;
         }
-        let c = if on { PINK.fade(0.86 + 0.14 * h) } else { muted_color().lerp(text_color(), h).fade(if listed { 1. } else { shown.max(h) }) };
+        let c = if on { danger_color().fade(0.86 + 0.14 * h) } else { muted_color().lerp(text_color(), h).fade(if listed { 1. } else { shown.max(h) }) };
         let d = press(ui, &r);
         ui.painter().icon(a.center(), 17. + h - d * 2., if on { Icon::Heart } else { Icon::HeartOutline }, c);
         if listed {

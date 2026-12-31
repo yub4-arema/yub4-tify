@@ -1,16 +1,16 @@
 name: Bug report
-description: Report a bug or crash in Mystify
+description: Report a bug or crash in yub4-tify
 labels: ["bug"]
 body:
   - type: markdown
     attributes:
       value: |
         > [!CAUTION]
-        > **Security warning:** Automated malware bots on GitHub sometimes reply to issues pretending to be developers and telling you to run a PowerShell command or download a "fix". **Mystify never uses PowerShell fixes or scripts.** Never run PowerShell commands from strangers — only trust replies and releases from [@Angelydapeely56](https://github.com/Angelydapeely56) and [@Livasky](https://github.com/Livasky).
+        > **Security warning:** Automated malware bots on GitHub sometimes reply to issues pretending to be developers and telling you to run a PowerShell command or download a "fix". **yub4-tify never uses PowerShell fixes or scripts.** Never run PowerShell commands from strangers — only trust replies and releases from [yub4-arema](https://github.com/yub4-arema).
   - type: input
     id: version
     attributes:
-      label: Mystify version
+      label: yub4-tify version
       placeholder: e.g. 0.9.2 (Setup or Portable)
     validations:
       required: true
@@ -25,6 +25,6 @@ body:
     id: debug_info
     attributes:
       label: Debug info / crash log / screenshots (optional)
-      description: Paste output from Settings → System → About → Copy debug info. If Mystify crashed, click Open logs folder there and attach or paste last-crash.log (usernames and tokens are redacted automatically, still review before posting).
+      description: Paste output from Settings → System → About → Copy debug info. If yub4-tify crashed, click Open logs folder there and attach or paste last-crash.log (usernames and tokens are redacted automatically, still review before posting).
     validations:
       required: false

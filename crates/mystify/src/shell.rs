@@ -661,7 +661,7 @@ impl Desk {
             Panel::new("finder", field).padding(4.).corner(Corner::Capsule).show(ctx, |ui| {
                 let opacity = ui.opacity;
                 ui.opacity = opacity * lang_alpha;
-                self.search_box(ui, field.width() - 8., tr("Search Mystify"));
+                self.search_box(ui, field.width() - 8., tr("Search yub4-tify"));
                 ui.opacity = opacity;
             });
             if !side_open {

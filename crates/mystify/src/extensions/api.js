@@ -36,7 +36,7 @@
 
     const define = (target, name, get) => Object.defineProperty(target, name, { get, configurable: true, enumerable: false });
     const pageOnly = (what) => () => {
-        throw new Error(`${what} is not available: Mystify has no web page. Use Mystify.settings, Mystify.playlists, Mystify.library, Mystify.catalog, Player, Topbar, Playbar, Menu, ContextMenu, PopupModal and showNotification instead.`);
+        throw new Error(`${what} is not available: yub4-tify has no web page. Use Mystify.settings, Mystify.playlists, Mystify.library, Mystify.catalog, Player, Topbar, Playbar, Menu, ContextMenu, PopupModal and showNotification instead.`);
     };
 
     // ---- Standard Web JS polyfills for QuickJS -------------------------------------------------
@@ -847,7 +847,7 @@
     const cosmos = (method) => async (url, body, headers) => {
         url = String(url);
         if (!url.startsWith("https://") || /^https:\/\/([a-z0-9-]+\.)*spotify\.com\//i.test(url))
-            throw new Error(`${url} needs your Spotify account, which Mystify does not share with extensions. Use Spicetify.Platform.PlaylistAPI / RootlistAPI / LibraryAPI or Mystify.playlists / library / catalog instead.`);
+            throw new Error(`${url} needs your Spotify account, which yub4-tify does not share with extensions. Use Spicetify.Platform.PlaylistAPI / RootlistAPI / LibraryAPI or Mystify.playlists / library / catalog instead.`);
         const r = await fetch(url, { method, headers: { ...(body ? { "content-type": "application/json" } : {}), ...headers }, body: body ? (typeof body === "string" ? body : JSON.stringify(body)) : undefined });
         const raw = await r.text();
         try {
@@ -1246,7 +1246,7 @@
     global.Stopify = Mystify;
     global.window = global.self = global;
     global.alert = (message) => notify(message);
-    global.navigator = { userAgent: `Mystify/${info.version}`, language: info.language, clipboard: { writeText: copy } };
+    global.navigator = { userAgent: `yub4-tify/${info.version}`, language: info.language, clipboard: { writeText: copy } };
     for (const name of ["document", "MutationObserver", "HTMLElement", "customElements"]) define(global, name, pageOnly(name));
 
     // ---- What the app says ---------------------------------------------------------------------

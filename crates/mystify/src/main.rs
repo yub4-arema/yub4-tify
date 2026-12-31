@@ -63,6 +63,7 @@ mod offline;
 mod own_sections;
 mod pages;
 mod playback;
+mod portfolio;
 mod proxy;
 mod save_menu;
 mod session;
@@ -561,6 +562,7 @@ impl Mystify {
             ctx.request_repaint();
         }
         welcome_panel("sign", ctx.screen, t, 0.).show(ctx, |ui| {
+            welcome_card(ui);
             let a = ui.available();
             let w = a.width();
             let primary = sub(a, 142., 306., w - 142., 58.);
@@ -638,7 +640,7 @@ impl Mystify {
                     }
                 }
                 Auth::Start(msg) => {
-                    welcome_header(ui, tr("Welcome to Mystify"), msg, t, false);
+                    welcome_header(ui, if portfolio::on() { portfolio::NAME } else { tr("Welcome to yub4-tify") }, msg, t, false);
                     let retry = !signed_out().exists();
                     center(
                         ui,
@@ -672,7 +674,7 @@ impl Mystify {
                     }
                 }
                 _ => {
-                    welcome_header(ui, tr("Mystify"), tr("Connecting to Spotify…"), t, true);
+                    welcome_header(ui, if portfolio::on() { portfolio::NAME } else { tr("yub4-tify") }, tr("Connecting to Spotify…"), t, true);
                     ui.in_rect("busy", sub(a, w * 0.5 - 14., 210., 28., 28.), |ui| {
                         ui.spinner();
                     });
@@ -1056,7 +1058,11 @@ impl App for Mystify {
         } else {
             if let Some(w) = self.window.as_deref() { self.mini.exit(w); }
             self.apply_skin(ctx);
-            background(ctx, self.glow.unwrap(), 0x8056fa);
+            if portfolio::on() {
+                portfolio::backdrop(ctx)
+            } else {
+                background(ctx, self.glow.unwrap(), 0x8056fa);
+            }
             self.login_screen(ctx)
         }
         if !drew_mini {
@@ -1140,10 +1146,12 @@ fn run_app() -> Result<(), String> {
         instance::Start::Existing => return Ok(()),
     };
     // Setup can be cancelled. Move the profile only when the player owns the lock.
-    user_data::adopt_old_folder();
-    let stored = std::fs::read(user_data::data_dir().join("interface.json"))
+    let mut stored = std::fs::read(user_data::data_dir().join("interface.json"))
         .ok()
         .and_then(|b| serde_json::from_slice::<model::Extras>(&b).ok());
+    if let Some(extra) = &mut stored {
+        extra.choose_portfolio_once()
+    }
     i18n::set(
         stored
             .as_ref()
@@ -1170,11 +1178,13 @@ fn run_app() -> Result<(), String> {
     let stored_zoom = stored.as_ref().map_or(DEFAULT_ZOOM, Extras::percent);
     let stored_graphics = stored.as_ref().map_or(Graphics::default(), |e| e.graphics);
     let stored_reduce = stored.as_ref().is_some_and(|e| e.reduce);
-    let stored_skin = stored.as_ref().and_then(|e| e.skin);
+    let stored_skin = stored.as_ref().map_or(Some(Skin::Spotify), |e| e.skin);
     let stored_theme = stored
         .as_ref()
-        .map(|e| themes::Library::default().base(&e.theme, e.custom_colors))
-        .unwrap_or_default();
+        .map_or_else(
+            || themes::Library::default().base(portfolio::THEME, Default::default()),
+            |e| themes::Library::default().base(&e.theme, e.custom_colors),
+        );
     // Build Desk (including HTTP client, cached pages, and API fetches) on a background
     // thread concurrently with Win32 window creation and DX12 GPU/shader initialization.
     let (auth, rx, task) = if !signed_out().exists() {
@@ -1255,8 +1265,8 @@ fn run_app() -> Result<(), String> {
         Options {
             #[cfg(windows)]
             visible: !app.start_minimized,
-            title: tr("Mystify").into(),
-            app_id: "mystify".into(),
+            title: tr("yub4-tify").into(),
+            app_id: "yub4-tify".into(),
             icon: Some(chrome::app_icon()),
             size: initial_size,
             min_size: MIN_SIZE,
@@ -1276,11 +1286,11 @@ fn report_startup_error(error: &str) {
     {
         use windows::core::PCWSTR;
         use windows::Win32::UI::WindowsAndMessaging::{MessageBoxW, MB_ICONERROR, MB_OK};
-        let body: Vec<u16> = format!("{}\n\n{error}", tr("Mystify couldn’t start:"))
+        let body: Vec<u16> = format!("{}\n\n{error}", tr("yub4-tify couldn’t start:"))
             .encode_utf16()
             .chain(Some(0))
             .collect();
-        let title: Vec<u16> = tr("Mystify").encode_utf16().chain(Some(0)).collect();
+        let title: Vec<u16> = tr("yub4-tify").encode_utf16().chain(Some(0)).collect();
         unsafe {
             MessageBoxW(
                 None,
@@ -1291,7 +1301,7 @@ fn report_startup_error(error: &str) {
         }
     }
     #[cfg(not(windows))]
-    eprintln!("Mystify couldn’t start: {error}");
+    eprintln!("yub4-tify couldn’t start: {error}");
 }
 
 #[test]

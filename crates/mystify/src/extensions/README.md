@@ -1,4 +1,4 @@
-# Mystify extensions
+# yub4-tify extensions
 
 An extension is one JavaScript file. Put it in this folder, drop it on the window, or click **Add
 extension…** in **Settings → Extensions**, then turn it on. Save the file and it starts again with
@@ -40,7 +40,7 @@ You can combine permissions on one line: `// @permission network, library, playl
 ## Extensions made for Spicetify
 
 The interface has the names of Spicetify's, so extensions that control the player, the queue,
-playlists, Liked Songs, menus, or shortcuts can run as they are, or with small changes. Mystify is
+playlists, Liked Songs, menus, or shortcuts can run as they are, or with small changes. yub4-tify is
 not a web page, though: there is no `document`, no HTML and CSS, no React, and no Spotify-internal
 modules. Use `Mystify.settings` for native extension settings in **Settings → Extensions**, and
 `PopupModal.display` / `Mystify.ui.showModal` for native interactive dialogs.
@@ -79,8 +79,8 @@ modules. Use `Mystify.settings` for native extension settings in **Settings → 
 | `Platform.History.push("/album/…")`, `goBack()`, `goForward()`, `listen(fn)` | |
 | `Platform.ClipboardAPI.copy(text)` | |
 | `URI.fromString(…)`, `URI.isTrack(uri)`, … | |
-| `Mystify.theme.set({ accent: "#ff8800", bgTop: "#000" })`*, `theme.reset()`* | The names are those of the variables of a [theme](https://github.com/Angelydapeely56/Mystify/blob/main/docs/themes.md#variables), such as `--bg-top`. Sizes work as well: `{ buttonRadius: "6px" }`. |
-| `Mystify.theme.readable(color, on)`, `shade`, `mix`, `hsl`, `contrast`* | Help with colors. The [themes page](https://github.com/Angelydapeely56/Mystify/blob/main/docs/themes.md#scripts) explains them. |
+| `Mystify.theme.set({ accent: "#ff8800", bgTop: "#000" })`*, `theme.reset()`* | The names are those of the variables of a [theme](https://github.com/yub4-arema/yub4-tify/blob/main/docs/themes.md#variables), such as `--bg-top`. Sizes work as well: `{ buttonRadius: "6px" }`. |
+| `Mystify.theme.readable(color, on)`, `shade`, `mix`, `hsl`, `contrast`* | Help with colors. The [themes page](https://github.com/yub4-arema/yub4-tify/blob/main/docs/themes.md#scripts) explains them. |
 | `fetch(url, { method, headers, body, signal })`, `CosmosAsync.get(url)` | Needs `// @permission network`. |
 | `URL`, `URLSearchParams`, `AbortController`, `structuredClone`, `DOMException`, `atob`/`btoa`, `setTimeout`, `setInterval`, `console`, `Promise`, `async`/`await` | |
 
@@ -92,6 +92,6 @@ Icons go by name: `Heart`, `Star`, `Clock`, `Pin`, `Music`, `Queue`, `Palette`, 
 An extension runs on its own, apart from the app and from other extensions. It cannot read files,
 start programs or see your Spotify login token. It reaches the internet only with `network`
 permission, only over `https://`, and never your local network. It reads or edits your Spotify
-library/playlists only with `library`/`playlists` permissions through Mystify's native bridge. It
+library/playlists only with `library`/`playlists` permissions through yub4-tify's native bridge. It
 may use 128 MB of memory and 8 MB of storage, and one that is busy for more than two seconds at a
 time is stopped. The menu of the player has room for the first ten buttons.

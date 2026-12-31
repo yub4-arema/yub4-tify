@@ -53,7 +53,7 @@ pub fn startup() -> Option<Result<(), String>> {
     }
     let existing = install::registered();
     if remove && !install::installed(&exe) {
-        return Some(Err(tr("Mystify is not installed here.").into()));
+        return Some(Err(tr("yub4-tify is not installed here.").into()));
     }
     let dir = existing
         .as_deref()
@@ -70,9 +70,9 @@ pub fn startup() -> Option<Result<(), String>> {
     Some(run(
         Options {
             title: if remove {
-                tr("Uninstall Mystify")
+                tr("Uninstall yub4-tify")
             } else {
-                tr("Mystify Setup")
+                tr("yub4-tify Setup")
             }
             .into(),
             icon: Some(chrome::app_icon()),
@@ -92,7 +92,6 @@ struct Setup {
     existing: bool,
     remove: bool,
     window: Option<Arc<Window>>,
-    glow: Option<ImageId>,
     since: Option<f64>,
     task: Option<mpsc::Receiver<Result<(), String>>>,
     finishing: bool,
@@ -147,12 +146,12 @@ impl Setup {
                     ctx.host_commands.push(HostCommand::Close);
                     return;
                 }
-                let player = Path::new(&self.dir).join("Mystify.exe");
+                let player = Path::new(&self.dir).join("yub4-tify.exe");
                 if Command::new(player).current_dir(&self.dir).spawn().is_err() {
                     self.finishing = false;
                     self.existing = true;
                     self.error =
-                        tr("Installed. Couldn’t start Mystify. Try the Start menu.").into();
+                        tr("Installed. Couldn’t start yub4-tify. Try the Start menu.").into();
                 } else {
                     ctx.host_commands.push(HostCommand::Close);
                 }
@@ -202,9 +201,9 @@ impl Setup {
                     let mut path = PathBuf::from(selected);
                     if path
                         .file_name()
-                        .is_none_or(|n| !n.eq_ignore_ascii_case("Mystify"))
+                        .is_none_or(|n| !n.eq_ignore_ascii_case("yub4-tify"))
                     {
-                        path.push("Mystify");
+                        path.push("yub4-tify");
                     }
                     self.dir = path.display().to_string();
                     self.error.clear();
@@ -214,9 +213,12 @@ impl Setup {
         ui.in_rect("desktop", sub(a, 0., 234., w, 32.), |ui| {
             ui.checkbox(&mut self.desktop, tr("Create a desktop shortcut"));
         });
+        // What the words beside it leave.
+        let label = ui.ctx.measure(tr("Create a desktop shortcut"), ui.ctx.theme.body_size, Weight::Regular).x;
+        let drives = (w - label - 48.).clamp(150., 222.);
         self.drives.button(
             ui,
-            sub(a, w - 222., 224., 222., 48.),
+            sub(a, w - drives, 224., drives, 48.),
             &self.dir,
             self.existing,
         );
@@ -227,16 +229,16 @@ impl Setup {
         let w = a.width();
         let busy = self.task.is_some() || self.finishing;
         let title = if self.remove {
-            tr("Uninstall Mystify?")
+            tr("Uninstall yub4-tify?")
         } else if self.existing {
-            tr("Reinstall Mystify")
+            tr("Reinstall yub4-tify")
         } else {
-            tr("Install Mystify")
+            tr("Install yub4-tify")
         };
         let subtitle = if self.remove {
             tr("This removes the app and its shortcuts.").into()
         } else if self.existing {
-            tr("Reinstall closes any open Mystify window first.").into()
+            tr("Reinstall closes any open yub4-tify window first.").into()
         } else {
             tf(
                 "For your Windows account  ·  {version}",
@@ -266,9 +268,9 @@ impl Setup {
         }
         if busy {
             let msg = if self.remove {
-                tr("Removing Mystify…")
+                tr("Removing yub4-tify…")
             } else {
-                tr("Installing Mystify…")
+                tr("Installing yub4-tify…")
             };
             center(
                 ui,
@@ -290,7 +292,7 @@ impl Setup {
                 &self.error,
                 14.,
                 Weight::Medium,
-                PINK,
+                danger_color(),
             );
         }
         let label = if self.remove {
@@ -322,15 +324,12 @@ impl App for Setup {
         self.task.is_none()
     }
     fn setup(&mut self, ctx: &mut Context) {
-        ctx.theme.dark = true;
         ctx.theme.body_size = 15.;
         ctx.theme.scroll_bars = false;
         ctx.theme.control_height = 40.;
-        ctx.theme.accent = Color::hex(0x518fff);
-        ctx.quality = Quality::Reduced;
-        self.glow = Some(glow(ctx));
+        portfolio::dress(ctx);
         if !self.remove {
-            self.drives.setup(ctx);
+            self.drives.refresh();
         }
     }
     fn update(&mut self, ctx: &mut Context, _: &FrameInfo) {
@@ -339,7 +338,7 @@ impl App for Setup {
         if self.task.is_none() && ctx.input.take_key(Key::Escape) {
             ctx.host_commands.push(HostCommand::Close);
         }
-        background(ctx, self.glow.unwrap(), 0x8056fa);
+        portfolio::backdrop(ctx);
         let now = ctx.time;
         let t = if ctx.theme.reduce_motion {
             1.
@@ -349,7 +348,10 @@ impl App for Setup {
         if t < 1. {
             ctx.request_repaint();
         }
-        welcome_panel("setup", ctx.screen, t, 12.).show(ctx, |ui| self.panel(ui, t));
+        welcome_panel("setup", ctx.screen, t, 12.).show(ctx, |ui| {
+            welcome_card(ui);
+            self.panel(ui, t)
+        });
         if let Some(path) = self.drives.popup(ctx, &self.dir) {
             self.dir = path;
             self.error.clear();
@@ -374,8 +376,9 @@ fn setup_screens() {
                 .unwrap();
         }
     };
+    i18n::set(i18n::Language::Japanese);
     let mut app = Setup {
-        dir: r"C:\Users\Listener\AppData\Local\Programs\Mystify".into(),
+        dir: r"C:\Users\Listener\AppData\Local\Programs\yub4-tify".into(),
         desktop: true,
         drives: drives::Picker::preview(),
         ..Default::default()
@@ -384,34 +387,24 @@ fn setup_screens() {
     host.step(&mut app, 0.02, &[E::Focus(true)]);
     host.settle(&mut app, 1.);
     save(&host, "install.png");
-    let before = host.pixels();
-    host.step(&mut app, 0.21, &[]);
-    let after = host.pixels();
-    let changed = |left: usize, right: usize| {
-        (84..140).any(|y| {
-            let range = (y * 610 + left) * 4..(y * 610 + right) * 4;
-            before[range.clone()] != after[range]
-        })
-    };
-    assert!(changed(95, 260) && changed(350, 515));
-    assert!(!changed(277, 333), "the central logo must stay still");
+    assert!(portfolio::on() && host.ctx.text.sans == portfolio::FONT);
     let click = |host: &mut Headless, app: &mut Setup, x, y| {
         host.step(app, 0.04, &[E::PointerMoved(vec2(x, y))]);
         host.step(app, 0.04, &[E::PointerDown]);
         host.step(app, 0.04, &[E::PointerUp]);
         host.settle(app, 0.35);
     };
-    app.dir = r"C:\Programs\Mystify".into();
+    app.dir = r"C:\Programs\yub4-tify".into();
     click(&mut host, &mut app, 469., 333.);
     save(&host, "drives.png");
     click(&mut host, &mut app, 411., 332.);
-    assert_eq!(app.dir, r"D:\Programs\Mystify");
+    assert_eq!(app.dir, r"D:\Programs\yub4-tify");
     save(&host, "drive-selected.png");
     click(&mut host, &mut app, 469., 333.);
     host.step(&mut app, 0.04, &[E::Key(Key::Down)]);
     host.step(&mut app, 0.04, &[E::Key(Key::Enter)]);
     host.settle(&mut app, 0.35);
-    assert_eq!(app.dir, r"E:\Programs\Mystify");
+    assert_eq!(app.dir, r"E:\Programs\yub4-tify");
     click(&mut host, &mut app, 469., 333.);
     click(&mut host, &mut app, 52., 420.);
     assert!(!app.drives.is_open());
@@ -434,26 +427,26 @@ fn setup_screens() {
     host.step(&mut app, 0.02, &[E::Key(Key::Escape)]);
     host.settle(&mut app, 0.35);
     assert!(!app.drives.is_open());
-    assert_eq!(app.dir, r"E:\Programs\Mystify");
+    assert_eq!(app.dir, r"E:\Programs\yub4-tify");
     host.ctx.theme.reduce_motion = false;
     host.step(&mut app, 0.04, &[E::PointerMoved(vec2(82., 331.))]);
     host.step(&mut app, 0.04, &[E::PointerDown]);
     host.step(&mut app, 0.04, &[E::PointerUp]);
     assert!(!app.desktop);
-    struct Preview(updater::News, ImageId, bool);
+    struct Preview(updater::News, bool);
     impl App for Preview {
         fn update(&mut self, ctx: &mut Context, _: &FrameInfo) {
-            background(ctx, self.1, 0x8364ff);
-            self.2 = self.0.show(ctx);
+            portfolio::backdrop(ctx);
+            self.1 = self.0.show(ctx);
         }
     }
-    let mut preview = Preview(updater::News::default(), app.glow.unwrap(), false);
+    let mut preview = Preview(updater::News::default(), false);
     host.settle(&mut preview, 1.);
     save(&host, "updated.png");
-    assert!(!preview.2);
+    assert!(!preview.1);
     host.step(&mut preview, 0.04, &[E::PointerMoved(vec2(300., 406.))]);
     host.step(&mut preview, 0.04, &[E::PointerDown]);
     host.step(&mut preview, 0.04, &[E::PointerUp]);
     host.settle(&mut preview, 0.5);
-    assert!(preview.2);
+    assert!(preview.1);
 }

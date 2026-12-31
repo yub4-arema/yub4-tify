@@ -38,7 +38,7 @@ mod linux {
     use zbus::interface;
     use zbus::zvariant::{ObjectPath, OwnedObjectPath, OwnedValue, Str, Value};
 
-    const BUS_NAME: &str = "org.mpris.MediaPlayer2.mystify";
+    const BUS_NAME: &str = "org.mpris.MediaPlayer2.yub4-tify";
     const OBJECT_PATH: &str = "/org/mpris/MediaPlayer2";
     const PLAYER_IFACE: &str = "org.mpris.MediaPlayer2.Player";
 
@@ -63,11 +63,11 @@ mod linux {
         }
         #[zbus(property)]
         fn identity(&self) -> String {
-            "Mystify".into()
+            "yub4-tify".into()
         }
         #[zbus(property)]
         fn desktop_entry(&self) -> String {
-            "mystify".into()
+            "yub4-tify".into()
         }
         #[zbus(property)]
         fn supported_uri_schemes(&self) -> Vec<String> {
@@ -166,7 +166,7 @@ mod linux {
             hash ^= byte as u64;
             hash = hash.wrapping_mul(0x100000001b3);
         }
-        format!("/org/mystify/track/{hash:016x}")
+        format!("/org/yub4_tify/track/{hash:016x}")
     }
 
     struct MprisPlayer {
@@ -532,7 +532,7 @@ mod linux {
         fn track_ids_are_object_paths_and_unique() {
             let a = track_id("spotify:track:abc");
             let b = track_id("spotify:track:def");
-            assert!(a.starts_with("/org/mystify/track/"));
+            assert!(a.starts_with("/org/yub4_tify/track/"));
             assert_ne!(a, b);
             assert!(OwnedObjectPath::try_from(a).is_ok());
         }
@@ -630,7 +630,7 @@ mod linux {
                 )
                 .unwrap();
             let identity: OwnedValue = reply.body().deserialize().unwrap();
-            assert_eq!(String::try_from(identity).unwrap(), "Mystify");
+            assert_eq!(String::try_from(identity).unwrap(), "yub4-tify");
 
             conn.call_method(
                 Some(BUS_NAME),

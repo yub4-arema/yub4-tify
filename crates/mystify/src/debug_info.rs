@@ -374,7 +374,7 @@ fn core_text(
     let s = system();
     let gib = |bytes: Option<u64>| known(bytes.map(|b| format!("{:.1} GiB", b as f64 / (1u64 << 30) as f64)));
     let ms = |t: f32| format!("{t:.1} ms");
-    let mut out = format!("**Mystify** {}\n\n", build());
+    let mut out = format!("**yub4-tify** {}\n\n", build());
     let mut line = |name: &str, value: String| out += &format!("- {name}: {value}\n");
     line("OS", known(s.os));
     if cfg!(target_os = "linux") {
@@ -389,7 +389,7 @@ fn core_text(
     }
     line("CPU", format!("{}, {} threads", known(s.cpu), known(std::thread::available_parallelism().ok())));
     let used = known(s.ram_used.map(|b| format!("{} MiB", b >> 20)));
-    line("RAM", format!("{} total, {} available, {used} used by Mystify", gib(s.ram), gib(s.ram_available)));
+    line("RAM", format!("{} total, {} available, {used} used by yub4-tify", gib(s.ram), gib(s.ram_available)));
     line("Processes", known(s.processes));
     let gpu = if ctx.software_renderer() {
         format!("{} (software renderer)", known(Some(&ctx.graphics)))
@@ -466,7 +466,7 @@ fn core_text(
     line("Audio", audio_line);
     let skin = match extra.skin.unwrap_or_default() {
         Skin::Glass => "Liquid Glass",
-        Skin::Spotify => "Mystify",
+        Skin::Spotify => "yub4-tify",
     };
     line("Interface", format!("{skin}, theme {}", theme_label(extra)));
     line("Extensions", format!("{} enabled", extra.extensions.len()));

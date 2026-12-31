@@ -825,7 +825,7 @@ fn client() -> reqwest::Client {
         Ok(()) => to.error("too many redirects"),
         Err(why) => to.error(why),
     });
-    mystify_core::proxy::client_builder().redirect(redirects).dns_resolver(Arc::new(PublicNames)).user_agent("Mystify extension").build().unwrap_or_default()
+    mystify_core::proxy::client_builder().redirect(redirects).dns_resolver(Arc::new(PublicNames)).user_agent("yub4-tify extension").build().unwrap_or_default()
 }
 async fn download(http: reqwest::Client, r: engine::Request) -> Result<Value, String> {
     let url = reqwest::Url::parse(&r.url).map_err(|_| "This is not a full address".to_string())?;

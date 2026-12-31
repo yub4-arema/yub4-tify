@@ -12,7 +12,7 @@ macro_rules! files {
 }
 /// In the order in which they are shown.
 const FILES: &[(&str, &str)] = files! {
-    "dynamic" "chameleon" "daylight" "spectrum" "aurora" "terminal" "vinyl" "arcade" "bubblegum" "blueprint" "dusk" "compact" "adwaita" "adwaita-light"
+    "portfolio" "dynamic" "chameleon" "daylight" "spectrum" "aurora" "terminal" "vinyl" "arcade" "bubblegum" "blueprint" "dusk" "compact" "adwaita" "adwaita-light"
 };
 
 pub fn all() -> &'static [Theme] {

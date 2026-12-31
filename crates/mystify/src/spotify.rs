@@ -157,7 +157,14 @@ impl Desk {
         } else {
             side.left()
         };
-        let main = Rect { min: vec2(start, top), max: vec2(right - gap, bottom) };
+        let mut main = Rect { min: vec2(start, top), max: vec2(right - gap, bottom) };
+        if portfolio::on() {
+            // Up to the lines on both sides, or the edge of the window.
+            let (first, last) = (start <= gap, right >= s.right());
+            main.min.x -= if first { gap } else { gap * 0.5 - 1. };
+            // A side panel over the page ends where the page does.
+            main.max.x += if last { gap * if covers { 1. - pane } else { 1. } } else { gap * 0.5 }
+        }
         let list_find = self.v.playlist_find_open && self.can_find() && expand < 0.5 && !full_page && !lyrics_mode;
         let list_find_w = (main.width() - 2. * SIDE).clamp(240., 400.);
         let list_find_rect = rect(main.right() - list_find_w - SIDE, main.top() + 12., list_find_w, 44.);
@@ -171,7 +178,7 @@ impl Desk {
 
         let has_bg = self.has_background();
         if expand < 0.999 {
-            self.top_bar(ctx, rect(0., strip, s.width(), TOP), 1. - expand);
+            self.top_bar(ctx, rect(0., strip, s.width(), TOP), main.left(), 1. - expand);
             if !full_page && !auto_hide {
                 slab("library", shelf).presence(1. - expand).show(ctx, |ui| {
                     ui.clip = ui.clip.intersect(shelf);
@@ -259,9 +266,32 @@ impl Desk {
                 self.spotify_bar(ui, bar)
             });
         }
+        if portfolio::on() {
+            self.portfolio_scene(ctx)
+        }
+        let scene = portfolio::on().then(|| portfolio::scene(ctx));
+        if scene.is_some() && expand < 0.999 {
+            let mut p = ctx.background();
+            let mut edge = |x: f32, shown: f32| portfolio::line(&mut p, rect(x.round(), top, 1., h), shown * (1. - expand));
+            if !auto_hide && !full_page {
+                edge(if self.library_on_right() { shelf.left() - gap * 0.5 } else { shelf.right() + gap * 0.5 }, 1.)
+            }
+            if mix_editor && !full_page {
+                edge(mix_rect.left() - gap * 0.5, mix_t)
+            } else if pane_mode {
+                edge(side.left() - if covers { 1. } else { gap * 0.5 }, pane)
+            }
+            let bar = self.v.floating[0];
+            let y = if player_top { bar.bottom() } else { bar.top() };
+            portfolio::line(&mut p, rect(s.left(), y.round(), s.width(), 1.), 1. - expand)
+        }
         if expand > 0.001 {
-            let color = self.v.dynamic_cover_color.unwrap_or_else(|| self.cover_color(song.as_ref().map(|t| (&t.art, t.color))));
-            ctx.background().gradient(s, 0., color.lerp(css::active().bg_top.unwrap_or(Color::BLACK), 0.35).fade(expand), color.lerp(css::active().bg_top.unwrap_or(Color::BLACK), 0.82).fade(expand), vec2(0., 1.));
+            if let Some(scene) = scene {
+                portfolio::paint(&mut ctx.background(), scene, s, 0., expand)
+            } else {
+                let color = self.v.dynamic_cover_color.unwrap_or_else(|| self.cover_color(song.as_ref().map(|t| (&t.art, t.color))));
+                ctx.background().gradient(s, 0., color.lerp(css::active().bg_top.unwrap_or(Color::BLACK), 0.35).fade(expand), color.lerp(css::active().bg_top.unwrap_or(Color::BLACK), 0.82).fade(expand), vec2(0., 1.));
+            }
             let right = if pane_mode { side.left() } else { s.right() };
             self.stage(ctx, Rect { min: vec2(SIDE, strip + 16.), max: vec2(right - SIDE, s.bottom() - 16.) }, expand)
         }
@@ -383,6 +413,7 @@ impl Desk {
         let tint = panel_color().lerp(tint, kept);
         let scrolled = self.v.page_scroll;
         let panel_alpha = shown * if self.has_background() { 0.68 } else { 1. };
+        let scene = (home && portfolio::on()).then(|| (portfolio::scene(ctx), self.v.scene_area));
         // In the background, which is below the page whichever of the two was drawn first.
         let radius = self.look.radius;
         let mut p = ctx.background();
@@ -417,10 +448,13 @@ impl Desk {
             } else {
                 shade(0., 332., tint, panel_color())
             }
+            if let Some((scene, area)) = scene.filter(|(_, area)| area.intersects(&a)) {
+                portfolio::paint(p, scene, area, 120., shown)
+            }
         });
         outline(&mut p, a, radius, shown);
     }
-    fn top_bar(&mut self, ctx: &mut Context, a: Rect, shown: f32) {
+    fn top_bar(&mut self, ctx: &mut Context, a: Rect, start: f32, shown: f32) {
         let has_bg = self.has_background();
         region(ctx, "top-bar", a, |ui| {
             ui.opacity = shown;
@@ -432,18 +466,34 @@ impl Desk {
             let w = a.width();
             self.history_buttons(ui, sub(a, 12., 16., 72., 32.));
             let field = (w * 0.36).clamp(220., 474.);
-            let x = ((w - field - 56.) * 0.5).max(96.);
+            let own = portfolio::on();
+            // There it begins where the page does.
+            let x = if own { (start - a.left() + 36.).max(96.) } else { ((w - field - 56.) * 0.5).max(96.) };
+            // The buttons on the right start here.
+            let field = field.min(w - 286. - 8. - x - 56.).max(120.);
             let b = sub(a, x, 8., 48., 48.);
             let (r, h) = hit(ui, "Home", b, tr("Home"));
             let on = matches!(self.route, Route::Home(_));
-            ui.painter().fill(b.expand(h), Corner::Capsule, raised_color().lerp(hover_color(), h));
+            if !own {
+                ui.painter().fill(b.expand(h), Corner::Capsule, raised_color().lerp(hover_color(), h));
+            }
             ui.painter().icon(b.center(), 24., Icon::Home, if on { text_color() } else { muted_color().lerp(text_color(), h) });
             if r.clicked() {
                 self.visit(Route::home())
             }
             ui.in_rect("find", sub(a, x + 56., 8., field, 48.), |ui| {
                 let usual = std::mem::replace(&mut ui.ctx.theme.control_height, 48.);
+                let tint = ui.ctx.theme.regular.tint;
+                if own {
+                    ui.ctx.theme.regular.tint = Some(css::active().bg_top.unwrap_or(Color::BLACK))
+                }
                 self.search_box(ui, field, tr("What do you want to play?"));
+                ui.ctx.theme.regular.tint = tint;
+                if own {
+                    let r = self.v.search_rect;
+                    let line = rect(r.left(), r.bottom() - 6., r.width(), 1.);
+                    ui.painter().fill(line, 0., text_color().fade(if self.v.searching { 0.9 } else { 0.24 }))
+                }
                 ui.ctx.theme.control_height = usual
             });
             let right_of_search = x + 56. + field;
@@ -586,7 +636,11 @@ impl Desk {
         let color = self.v.dynamic_cover_color.unwrap_or_else(|| self.cover_color(Some((&song.art, song.color))));
         region(ctx, "lyrics-page", a, |ui| {
             ui.opacity = shown;
-            ui.painter().fill(a, 8., color);
+            if portfolio::on() {
+                ui.painter().fill(a, 0., panel_color())
+            } else {
+                ui.painter().fill(a, 8., color)
+            }
             let pad = if a.width() < 700. { 24. } else { 64. };
             self.verse(ui, a.shrink2(vec2(pad, 16.)), song, self.audio.position_ms, true);
             if icon(ui, "close-lyrics", sub(a, a.width() - 48., 12., 36., 36.), Icon::Close, tr("Close panel"), false) {
@@ -647,7 +701,7 @@ impl Desk {
         self.hero_cover(ui, sub(a, 0., 0., z, z), art, round, fallback);
         let b = Rect { min: vec2(a.left() + z + 24., a.top()), max: a.max };
         let w = b.width();
-        let sizes = if z > 180. { [86., 65., 43.] } else if z > 130. { [58., 43., 29.] } else { [36., 29., 22.] };
+        let sizes = if portfolio::on() { [44., 36., 26.] } else if z > 180. { [86., 65., 43.] } else if z > 130. { [58., 43., 29.] } else { [36., 29., 22.] };
         let one = sizes.into_iter().find(|s| ui.ctx.measure(title, *s, Weight::Black).x <= w);
         let l = clamp(ui, title, one.unwrap_or(sizes[2]), Weight::Black, w, if one.is_some() { 1 } else { 2 });
         let y = a.bottom() - below - l.size.y;

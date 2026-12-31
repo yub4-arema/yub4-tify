@@ -108,6 +108,34 @@ fn login_screens() {
             assert!(app.proxy.is_none() && matches!(app.auth, Auth::Checking));
         }
     }
+    // The look that the app starts with.
+    app.stored_skin = Some(Skin::Spotify);
+    app.stored_theme = themes::Library::default().base(portfolio::THEME, Default::default());
+    i18n::set(Language::Japanese);
+    for (w, h, tag) in [(760, 540, "small"), (1340, 844, "normal")] {
+        let mut host = Headless::new(w, h, 1.).unwrap();
+        add_fonts(&mut host.ctx);
+        app.glow = Some(glow(&mut host.ctx));
+        app.login_since = None;
+        let mut show = |auth: Auth, proxy: bool, name: &str| {
+            (app.auth, app.proxy) = (auth, proxy.then(proxy::Form::default));
+            host.step(&mut app, 0.02, &[E::Focus(true)]);
+            host.settle(&mut app, 0.8);
+            assert!(portfolio::on() && host.ctx.text.sans == portfolio::FONT);
+            if let Some(dir) = std::env::var_os("MYSTIFY_SETUP_SHOTS") {
+                image::RgbaImage::from_raw(w, h, host.pixels())
+                    .unwrap().save(PathBuf::from(dir).join(format!("portfolio-{tag}-{name}.png"))).unwrap();
+            }
+        };
+        show(Auth::Start(tr("Sign in when you’re ready.")), false, "start");
+        show(Auth::Waiting {
+            code: "ABCD 1234".into(),
+            url: "https://spotify.com/pair".into(),
+            base: "spotify.com/pair".into(),
+            end: Instant::now() + Duration::from_secs(180),
+        }, false, "code");
+        show(Auth::Checking, true, "proxy");
+    }
     i18n::set(Language::English);
 }
 

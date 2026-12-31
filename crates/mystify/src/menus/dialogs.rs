@@ -40,7 +40,7 @@ pub(super) fn sign_out_dialog(
             center(
                 ui,
                 sub(a, 0., 0., a.width(), 38.),
-                tr("Sign out of Mystify?"),
+                tr("Sign out of yub4-tify?"),
                 30.,
                 Weight::Bold,
                 WHITE,

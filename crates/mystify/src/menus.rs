@@ -964,14 +964,14 @@ fn menu_rows(ui: &mut Ui, entries: Vec<Entry>) -> Rows {
             let item = b.shrink(down * 1.5);
             let danger = entry.danger;
             let icon_color = if danger || entry.icon == Icon::Heart {
-                PINK
+                danger_color()
             } else {
-                MUTED.lerp(WHITE, hv)
+                muted_color().lerp(text_color(), hv)
             };
-            let text_color = if danger {
-                PINK
+            let label_color = if danger {
+                danger_color()
             } else {
-                WHITE.lerp(MUTED, 0.08 * (1. - hv))
+                text_color().lerp(muted_color(), 0.08 * (1. - hv))
             };
             let mut p = ui.painter();
             p.fill(item, 12., tone(0.105 * hv));
@@ -989,7 +989,7 @@ fn menu_rows(ui: &mut Ui, entries: Vec<Entry>) -> Rows {
                     vec2(item.right() - 17., item.center().y),
                     15.,
                     Icon::ChevronRight,
-                    MUTED.lerp(WHITE, hv),
+                    muted_color().lerp(text_color(), hv),
                 );
                 label_right -= 22.;
             }
@@ -1006,7 +1006,7 @@ fn menu_rows(ui: &mut Ui, entries: Vec<Entry>) -> Rows {
                     hint,
                     12.5,
                     Weight::Medium,
-                    FAINT.lerp(MUTED, hv),
+                    faint_color().lerp(muted_color(), hv),
                 );
                 label_right -= tw + 10.;
             }
@@ -1021,7 +1021,7 @@ fn menu_rows(ui: &mut Ui, entries: Vec<Entry>) -> Rows {
                 &entry.label,
                 14.5,
                 Weight::Medium,
-                text_color,
+                label_color,
             );
             if r.hovered {
                 if let Some(kind) = entry.submenu.clone() {

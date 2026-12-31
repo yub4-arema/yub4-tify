@@ -138,7 +138,7 @@ impl Desk {
                         .collect();
                     if !visible_groups.is_empty() {
                         let hdr = row(ui, 24.);
-                        text(ui, hdr, tr("Categories"), 12., Weight::Bold, accent_color().lerp(WHITE, 0.45));
+                        text(ui, hdr, tr("Categories"), 12., Weight::Bold, accent_color().lerp(text_color(), 0.45));
                         for g in visible_groups {
                             let count = group_counts.get(g.key).copied().unwrap_or(0);
                             let label = if count > 0 {
@@ -193,7 +193,7 @@ impl Desk {
                     }
                     if !rows.is_empty() {
                         let hdr = row(ui, 24.);
-                        text(ui, hdr, tr("Individual sections"), 12., Weight::Bold, accent_color().lerp(WHITE, 0.45));
+                        text(ui, hdr, tr("Individual sections"), 12., Weight::Bold, accent_color().lerp(text_color(), 0.45));
                     }
                     let mut to = None;
                     for (n, (key, name)) in rows.iter().enumerate() {

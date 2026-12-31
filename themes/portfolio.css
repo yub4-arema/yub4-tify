@@ -1,0 +1,57 @@
+/*
+ * @name Portfolio
+ * @author yub4-arema
+ * @layout spotify
+ * @about The look of yub4-arema.dev: a frosted card, and words and thin lines on white below.
+ */
+
+:root {
+  --bg-top: #ffffff;
+  --bg-bottom: #ffffff;
+  --bg-glow: transparent;
+  --panel: #ffffff;
+  --raised: #f3f3f3;
+  --hover: #e9e9e9;
+  --popup: #ffffff;
+  --text: #111111;
+  --muted: #4d4d4d;
+  --faint: #666666;
+  --accent: #a60a0a;
+  --ink: #ffffff;
+  --play-bg: #111111;
+  --play-color: #ffffff;
+
+  --panel-radius: 0px;
+  --card-radius: 8px;
+  --button-radius: 30px;
+  --cover-radius: 8px;
+  --gap: 8px;
+
+  --font: "LINE Seed JP";
+  --lists: lines;
+  --page-tint: 0%;
+  --portfolio: on;
+}
+
+<script>
+const { theme, settings } = Mystify;
+const dark = {
+    bgTop: "#121212", bgBottom: "#121212", panel: "#121212", raised: "#1f1f1f", hover: "#2b2b2b", popup: "#1b1b1b",
+    text: "#ececec", muted: "#b0b0b0", faint: "#969696", accent: "#e96a6a", ink: "#121212", playBg: "#ececec", playColor: "#121212",
+};
+
+settings.define([{ id: "dark", type: "toggle", label: "Dark colors", default: false }]);
+
+const button = new Mystify.Topbar.Button("", "", () => settings.set("dark", !settings.get("dark")));
+
+function paint() {
+    const on = settings.get("dark");
+    if (on) theme.set(dark);
+    else theme.reset();
+    button.label = on ? "Light colors" : "Dark colors";
+    button.icon = on ? "Sun" : "Moon";
+}
+
+settings.onChange(paint);
+paint();
+</script>

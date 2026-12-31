@@ -58,6 +58,8 @@ fn compress_embedded_assets(manifest: &std::path::Path) {
         "SpotifyMixUITitle-Cyrl-Extrabold.ttf",
         "IBMPlexSansArabic-Regular.ttf",
         "IBMPlexSansArabic-Bold.ttf",
+        "LINESeedJP-Regular.ttf",
+        "LINESeedJP-Bold.ttf",
     ] {
         let src = manifest.join(format!("../../assets/fonts/{name}"));
         println!("cargo:rerun-if-changed={}", src.display());
@@ -81,21 +83,21 @@ fn main() {
     }
     let manifest = std::env::var("CARGO_MANIFEST_DIR").expect("manifest dir");
     let icon = std::path::Path::new(&manifest)
-        .join("../../assets/mystify.ico")
+        .join("../../assets/yub4-tify.ico")
         .canonicalize()
-        .expect("assets/mystify.ico");
+        .expect("assets/yub4-tify.ico");
     println!("cargo:rerun-if-changed={}", icon.display());
 
     let mut res = winresource::WindowsResource::new();
     res.set_language(0x0409);
     res.set_icon(icon.to_str().expect("icon path"));
-    res.set("ProductName", "Mystify");
-    res.set("FileDescription", "Mystify");
-    res.set("OriginalFilename", "Mystify.exe");
-    res.set("InternalName", "Mystify");
-    res.set("CompanyName", "Mystify");
-    res.set("LegalCopyright", "Copyright (c) 2026 Mystify");
-    res.set("Comments", "Mystify - independent Spotify client");
+    res.set("ProductName", "yub4-tify");
+    res.set("FileDescription", "yub4-tify");
+    res.set("OriginalFilename", "yub4-tify.exe");
+    res.set("InternalName", "yub4-tify");
+    res.set("CompanyName", "yub4-arema");
+    res.set("LegalCopyright", "Copyright (c) 2026 yub4-arema and Mystify contributors");
+    res.set("Comments", "yub4-tify - independent Spotify client");
     res.set_manifest(
         r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0" xmlns:asmv3="urn:schemas-microsoft-com:asm.v3">

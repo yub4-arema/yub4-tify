@@ -1,19 +1,19 @@
 # Theme & Scripting Guide
 
-Mystify themes are single `.css` files that control colors, radii, spacing, fonts, wallpapers, panel arrangement, and optional sandboxed JavaScript reactivity. Themes work directly in the downloaded app with automatic hot-reload.
+yub4-tify themes are single `.css` files that control colors, radii, spacing, fonts, wallpapers, panel arrangement, and optional sandboxed JavaScript reactivity. Themes work directly in the downloaded app with automatic hot-reload.
 
-## How themes work in Mystify
+## How themes work in yub4-tify
 
-Mystify has two built-in interface layouts:
+yub4-tify has two built-in interface layouts:
 
 - **Liquid Glass:** Translucent frosted-glass panels over a blurred album backdrop (plus optional **Moving background**, **Desktop behind the glass**, **Glass blur**, **Glass opacity**, and **Dynamic accent from cover art** right in **Settings → Appearance**). Uses the gallery's Liquid Glass themes and `custom.css`.
-- **Mystify (flat layout):** Fast solid/layered panels with full custom theme support — including custom `.css` files, panel arrangement (`--player: top`, `--library: right`, `--player-cover: record`, etc.), and reactive `<script>` blocks.
+- **yub4-tify (flat layout):** Fast solid/layered panels with full custom theme support — including custom `.css` files, panel arrangement (`--player: top`, `--library: right`, `--player-cover: record`, etc.), and reactive `<script>` blocks.
 
 ### Priority order (lowest -> highest)
 
 When multiple theme sources set the same variable, higher layers win:
 
-1. Layout defaults (`Liquid Glass` or `Mystify`)
+1. Layout defaults (`Liquid Glass` or `yub4-tify`)
 2. Selected gallery or custom `.css` theme file
 3. That theme's `<script>` (`Mystify.theme.set(...)`)
 4. Global `custom.css` (**Settings → Appearance → Custom CSS (hot-reload)**)
@@ -24,15 +24,15 @@ When multiple theme sources set the same variable, higher layers win:
 
 ### With code
 
-1. Open **Settings → Appearance**, pick the **Mystify** layout, then select **Themes**.
+1. Open **Settings → Appearance**, pick the **yub4-tify** layout, then select **Themes**.
 2. Click **New theme** (starts from your current look) or pick any gallery theme and click **Change a copy**.
-3. Edit the generated `.css` file and save — Mystify reloads it automatically within ~1 second.
+3. Edit the generated `.css` file and save — yub4-tify reloads it automatically within ~1 second.
 
 Use **Edit code** to reopen the file, **Themes folder** to open `<data_dir>/themes`, and **Remove theme** to hide it (renamed to `.bak` so you can recover it anytime).
 
 ### Without code
 
-Click **Change without code** below your theme to adjust **Colors**, **Shapes and sizes**, **Arrangement**, and **Font** interactively while Mystify writes the `.css` file for you.
+Click **Change without code** below your theme to adjust **Colors**, **Shapes and sizes**, **Arrangement**, and **Font** interactively while yub4-tify writes the `.css` file for you.
 
 ## File structure & metadata
 
@@ -91,8 +91,8 @@ Any omitted variable inherits a sensible default derived from your main palette.
 | `--accent` | Active indicators, sliders, highlights, primary accents |
 | `--text`, `--muted`, `--faint` | Primary, secondary, and subtle text hierarchy |
 | `--ink` | Foreground text/icons drawn on top of bright accent fills |
-| `--panel`, `--raised`, `--hover` | Base panel fill, elevated cards/inputs, and hovered card fill (Mystify layout) |
-| `--panel-border` | Optional border stroke around Mystify layout panels |
+| `--panel`, `--raised`, `--hover` | Base panel fill, elevated cards/inputs, and hovered card fill (yub4-tify layout) |
+| `--panel-border` | Optional border stroke around yub4-tify layout panels |
 | `--popup` | Context menus, popovers, and modal dialogs |
 | `--button-bg`, `--button-hover-bg`, `--button-color`, `--button-border` | Default button background, hover fill, text/icon color, and border |
 | `--button-active-bg`, `--button-active-color` | Selected / active toggle pills and chips |
@@ -116,7 +116,7 @@ Values outside the allowed range are automatically clamped so layouts never brea
 
 ### Layout arrangement
 
-First value listed is the default. Most arrangement variables apply to the Mystify (`@layout spotify`) layout:
+First value listed is the default. Most arrangement variables apply to the yub4-tify (`@layout spotify`) layout:
 
 | Variable | Values | Effect |
 | --- | --- | --- |
@@ -130,6 +130,7 @@ First value listed is the default. Most arrangement variables apply to the Mysti
 | `--player-album` | `off`, `on` | Shows the album name under the artist in the player bar |
 | `--backdrop` | `none`, `cover`, `moving` | Shows the blurred playing cover behind panels (`moving` gently drifts while playing) |
 | `--page-tint` | `0%` – `100%` | Intensity of the cover color wash at the top of album/playlist/artist pages |
+| `--portfolio` | `off`, `on` | The look of the Portfolio theme: a frosted card over the playing cover on Home, in the large player and at the sign-in, and words with thin lines instead of filled buttons |
 
 ### Glass & opacity
 
@@ -154,7 +155,7 @@ A **Custom background** chosen in **Settings → Appearance** takes precedence o
 
 ### Light themes
 
-Whenever `--bg-top` has high luminance (`luma > 0.5`), Mystify automatically switches into light-theme mode: borders, hover fills, dividers, and sliders invert to dark tones automatically. Just supply dark values for `--text`, `--muted`, and `--faint`, and verify contrast.
+Whenever `--bg-top` has high luminance (`luma > 0.5`), yub4-tify automatically switches into light-theme mode: borders, hover fills, dividers, and sliders invert to dark tones automatically. Just supply dark values for `--text`, `--muted`, and `--faint`, and verify contrast.
 
 ## Reactive theme scripts (`<script>`)
 
@@ -227,12 +228,12 @@ Each `theme.set({...})` call replaces the previous script overrides; omitted key
 | `new Mystify.Topbar.Button(label, icon, fn)` | Optional quick-toggle button in the top bar (e.g. light/dark switch) |
 | `setInterval(fn, ms)` | Periodic updates (e.g. clock-based day/night color drift) |
 
-If your script throws an error, Mystify displays the error directly below the theme in **Settings → Appearance**.
+If your script throws an error, yub4-tify displays the error directly below the theme in **Settings → Appearance**.
 
 ## Sharing & submitting to the built-in gallery
 
-- **Quick share (no wallpaper):** Click **Copy theme** in Settings and paste the text anywhere. Recipients copy the text and press **Ctrl+V** inside Mystify.
-- **Share with wallpaper:** Send the `.css` file together with its image file; recipients drop the `.css` file onto Mystify (with the image in the same folder).
+- **Quick share (no wallpaper):** Click **Copy theme** in Settings and paste the text anywhere. Recipients copy the text and press **Ctrl+V** inside yub4-tify.
+- **Share with wallpaper:** Send the `.css` file together with its image file; recipients drop the `.css` file onto yub4-tify (with the image in the same folder).
 - **Add to the built-in gallery:**
   1. Include `@name`, `@author`, `@layout`, and `@about`.
   2. Define at least `--bg-top`, `--bg-bottom`, `--panel`, `--raised`, `--hover`, `--text`, `--muted`, and `--accent` (no `--wallpaper`, since binary wallpapers are not bundled).

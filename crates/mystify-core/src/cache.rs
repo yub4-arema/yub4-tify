@@ -20,7 +20,7 @@ pub struct AudioCache {
 }
 
 impl AudioCache {
-    /// Default cache directory: `%LOCALAPPDATA%\mystify\cache\audio`
+    /// Default cache directory: `%LOCALAPPDATA%\yub4-tify\cache\audio`
     /// (or `$MYSTIFY_CACHE/audio` when set).
     pub fn default_dir() -> Self {
         let base = if let Ok(p) = std::env::var("MYSTIFY_CACHE") {

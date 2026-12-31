@@ -533,7 +533,7 @@ async fn resolve_short_link(initial_url: &str) -> Result<String, JamError> {
     let client = crate::proxy::client_builder()
         .redirect(reqwest::redirect::Policy::none())
         .timeout(SHORTLINK_TIMEOUT)
-        .user_agent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) Mystify")
+        .user_agent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) yub4-tify")
         .build()
         .map_err(|e| JamError::Message(e.to_string()))?;
 

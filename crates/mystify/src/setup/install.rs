@@ -13,8 +13,8 @@ use windows::{
 };
 use windows_registry::{Transaction, CURRENT_USER};
 
-const KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\Mystify";
-const LINK: &str = "Mystify.lnk";
+const KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\yub4-tify";
+const LINK: &str = "yub4-tify.lnk";
 const TRAILER: &[u8; 16] = b"Mystify.Setup.v1";
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 
@@ -34,7 +34,7 @@ fn copy_payload(source: &Path, dest: &Path) -> Result<()> {
     input.rewind()?;
     let mut output = File::create_new(dest)?;
     if io::copy(&mut input.take(size), &mut output)? != size {
-        return Err(tr("Incomplete installer. Download Mystify again.").into());
+        return Err(tr("Incomplete installer. Download yub4-tify again.").into());
     }
     output.sync_all()?;
     Ok(())
@@ -49,9 +49,14 @@ fn folder(id: &GUID) -> Result<PathBuf> {
     }
 }
 
+/// The first yub4-tify, made with Tauri, left its own entry under the same name.
+fn foreign(key: &windows_registry::Key) -> bool {
+    key.get_string("UninstallString").is_ok_and(|command| !command.ends_with("--uninstall"))
+}
+
 pub fn registered() -> Option<PathBuf> {
-    let key = CURRENT_USER.open(KEY).ok()?;
-    Some(PathBuf::from(key.get_string("InstallLocation").ok()?).join("Mystify.exe"))
+    let key = CURRENT_USER.open(KEY).ok().filter(|key| !foreign(key))?;
+    Some(PathBuf::from(key.get_string("InstallLocation").ok()?).join("yub4-tify.exe"))
 }
 
 // Shell links expand DOS short names. The target itself may already have
@@ -80,7 +85,7 @@ pub fn downloads_dir() -> Option<PathBuf> {
 pub fn default_dir() -> PathBuf {
     folder(&FOLDERID_LocalAppData)
         .unwrap_or_else(|_| PathBuf::from(std::env::var_os("LOCALAPPDATA").unwrap_or_default()))
-        .join(r"Programs\Mystify")
+        .join(r"Programs\yub4-tify")
 }
 
 pub fn sync_version(exe: &Path) -> bool {
@@ -125,7 +130,7 @@ fn shortcut(path: &Path, exe: &Path, create: bool) -> Result<bool> {
             let ours = same_target(Path::new(&path_text), exe);
             if create && !ours {
                 return Err(
-                    tr("A different Mystify shortcut already exists. Rename it first.").into(),
+                    tr("A different yub4-tify shortcut already exists. Rename it first.").into(),
                 );
             }
             if !create && ours {
@@ -164,7 +169,7 @@ impl Locations {
 
     fn install(&self, source: &Path, dir: &Path) -> Result<()> {
         let _apt = apartment()?;
-        let exe = dir.join("Mystify.exe");
+        let exe = dir.join("yub4-tify.exe");
         let txn = Transaction::new()?;
         let key = CURRENT_USER
             .options()
@@ -173,6 +178,9 @@ impl Locations {
             .create()
             .transaction(&txn)
             .open(&self.key)?;
+        if foreign(&key) {
+            return Err(tr("An older yub4-tify is installed. Uninstall it in the Windows settings first.").into());
+        }
         let previous = key.get_string("InstallLocation").ok();
         if let Some(old) = &previous {
             if Path::new(old) != dir {
@@ -192,7 +200,7 @@ impl Locations {
         super::drives::check_space(dir, source.metadata()?.len())?;
         fs::create_dir_all(dir)?;
         let stage = dir.join(format!("{}.tmp", uuid::Uuid::new_v4()));
-        let backup = dir.join(format!("Mystify.exe.{}.previous", uuid::Uuid::new_v4()));
+        let backup = dir.join(format!("yub4-tify.exe.{}.previous", uuid::Uuid::new_v4()));
         let mut saved = false;
         let mut placed = false;
         let mut created = Vec::new();
@@ -211,8 +219,8 @@ impl Locations {
                     created.push(link);
                 }
             }
-            key.set_string("DisplayName", "Mystify")?;
-            key.set_string("Publisher", "Mystify")?;
+            key.set_string("DisplayName", "yub4-tify")?;
+            key.set_string("Publisher", "yub4-arema")?;
             key.set_string("DisplayVersion", CURRENT_VERSION)?;
             key.set_string("InstallLocation", dir.to_string_lossy())?;
             key.set_string("DisplayIcon", format!("\"{}\",0", exe.display()))?;
@@ -269,13 +277,13 @@ pub fn install(dir: &Path, desktop: bool) -> std::result::Result<(), String> {
         Locations::user(desktop)?.install(&source, &dir)?;
         crate::instance::close_running(None).map_err(|error| {
             tf(
-                "Mystify is installed. Close the open app and start Mystify again. {error}",
+                "yub4-tify is installed. Close the open app and start yub4-tify again. {error}",
                 &[("error", &error.to_string())],
             )
         })?;
         if old_link {
             if let (Ok(_apt), Ok(folder)) = (apartment(), folder(&FOLDERID_Desktop)) {
-                let _ = shortcut(&folder.join(LINK), &dir.join("Mystify.exe"), false);
+                let _ = shortcut(&folder.join(LINK), &dir.join("yub4-tify.exe"), false);
             }
         }
         Ok(())
@@ -345,9 +353,9 @@ mod tests {
     #[test]
     fn setup_repairs_and_rolls_back_without_overwriting_other_files() -> Result<()> {
         let id = uuid::Uuid::new_v4();
-        let tmp = std::env::temp_dir().join(format!("Mystify test {id}"));
-        let dir = tmp.join("Музыка & Mystify");
-        let exe = dir.join("Mystify.exe");
+        let tmp = std::env::temp_dir().join(format!("yub4-tify test {id}"));
+        let dir = tmp.join("Музыка & yub4-tify");
+        let exe = dir.join("yub4-tify.exe");
         fs::create_dir_all(&dir)?;
         let setup = tmp.join("Renamed.exe");
         let payload = b"Portable test file, no trailer";
@@ -390,6 +398,10 @@ mod tests {
             shortcut(&desktop, &exe, false)?;
             shortcut(&locations.menu, &exe, false)?;
             assert!(!desktop.exists() && !locations.menu.exists());
+            CURRENT_USER.create(&locations.key)?.set_string("UninstallString", r"C:\old\uninstall.exe")?;
+            fs::write(&exe, "of the older app")?;
+            assert!(locations.install(&setup, &dir).is_err());
+            assert_eq!(fs::read(&exe)?, b"of the older app");
             Ok(())
         })();
         let _ = CURRENT_USER.remove_tree(&locations.key);

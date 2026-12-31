@@ -12,7 +12,7 @@ use std::sync::Arc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 pub const CURRENT_VERSION: &str = env!("CARGO_PKG_VERSION");
-const RELEASES_API: &str = "https://api.github.com/repos/Angelydapeely56/Mystify/releases/latest";
+const RELEASES_API: &str = "https://api.github.com/repos/yub4-arema/yub4-tify/releases/latest";
 const MAX_UPDATE_BYTES: u64 = 400 * 1024 * 1024;
 
 #[derive(Clone, Debug, serde::Deserialize)]
@@ -68,7 +68,7 @@ fn checksum_from_sums(text: &str, asset: &str) -> Option<String> {
 
 #[cfg(target_os = "windows")]
 fn asset_name(version: &str) -> String {
-    format!("Mystify-{version}-Portable.exe")
+    format!("yub4-tify-{version}-Portable.exe")
 }
 
 /// `APPIMAGE` is inherited, so it can belong to the program that started us.
@@ -87,25 +87,25 @@ fn appimage_of(exe: &Path, appimage: PathBuf, appdir: &Path) -> Option<PathBuf> 
 #[cfg(target_os = "linux")]
 fn asset_name(version: &str) -> String {
     if own_appimage().is_some() {
-        format!("Mystify-{version}-x86_64.AppImage")
+        format!("yub4-tify-{version}-x86_64.AppImage")
     } else {
-        format!("Mystify-{version}-linux-x86_64")
+        format!("yub4-tify-{version}-linux-x86_64")
     }
 }
 
 #[cfg(target_os = "macos")]
 fn asset_name(version: &str) -> String {
-    format!("Mystify-{version}-macos-universal.zip")
+    format!("yub4-tify-{version}-macos-universal.zip")
 }
 
 #[cfg(not(any(target_os = "windows", target_os = "linux", target_os = "macos")))]
 fn asset_name(version: &str) -> String {
-    format!("Mystify-{version}-linux-x86_64")
+    format!("yub4-tify-{version}-linux-x86_64")
 }
 
 fn http_client(seconds: u64) -> Result<reqwest::Client, String> {
     mystify_core::proxy::client_builder()
-        .user_agent(format!("Mystify/{CURRENT_VERSION}"))
+        .user_agent(format!("yub4-tify/{CURRENT_VERSION}"))
         .connect_timeout(Duration::from_secs(8))
         .timeout(Duration::from_secs(seconds))
         .build()
@@ -115,13 +115,18 @@ fn http_client(seconds: u64) -> Result<reqwest::Client, String> {
 fn fetch_latest() -> Result<Option<UpdateRelease>, String> {
     crate::block_on(async {
         let client = http_client(18)?;
-        let release: ReleaseJson = client
+        let response = client
             .get(RELEASES_API)
             .header("Accept", "application/vnd.github+json")
             .header("Cache-Control", "no-cache")
             .send()
             .await
-            .map_err(|e| format!("update check: {e}"))?
+            .map_err(|e| format!("update check: {e}"))?;
+        // Nothing has been released yet.
+        if response.status() == reqwest::StatusCode::NOT_FOUND {
+            return Ok(None);
+        }
+        let release: ReleaseJson = response
             .error_for_status()
             .map_err(|e| format!("update check: {e}"))?
             .json()
@@ -340,7 +345,7 @@ fn finalize_update(_r: &UpdateRelease, part: &Path) -> Result<(PathBuf, PathBuf,
         "{}.{}.update",
         exe.file_name()
             .and_then(|s| s.to_str())
-            .unwrap_or("Mystify.exe"),
+            .unwrap_or("yub4-tify.exe"),
         unique_suffix()
     ));
     if fs::rename(part, &stage).is_err() {
@@ -362,7 +367,7 @@ fn finalize_update(_r: &UpdateRelease, part: &Path) -> Result<(PathBuf, PathBuf,
     {
         (exe.clone(), false)
     } else {
-        (update_dir().join("Mystify"), true)
+        (update_dir().join("yub4-tify"), true)
     };
     let parent = target
         .parent()
@@ -374,7 +379,7 @@ fn finalize_update(_r: &UpdateRelease, part: &Path) -> Result<(PathBuf, PathBuf,
         target
             .file_name()
             .and_then(|s| s.to_str())
-            .unwrap_or("Mystify"),
+            .unwrap_or("yub4-tify"),
         unique_suffix()
     ));
     if fs::rename(part, &stage).is_err() {
@@ -393,7 +398,7 @@ fn mac_app_bundle() -> Result<PathBuf, String> {
             return Ok(ancestor.to_path_buf());
         }
     }
-    Err("Mystify is not running from a .app bundle".into())
+    Err("yub4-tify is not running from a .app bundle".into())
 }
 
 #[cfg(any(target_os = "macos", all(test, unix)))]
@@ -463,9 +468,9 @@ fn finalize_update(r: &UpdateRelease, part: &Path) -> Result<StagedInstall, Stri
     let Some(found) = app else {
         let _ = fs::remove_dir_all(&extract);
         let _ = fs::remove_file(part);
-        return Err(tr("Update archive has no Mystify.app").into());
+        return Err(tr("Update archive has no yub4-tify.app").into());
     };
-    let new_app = work.join(format!("Mystify-{}.app", r.version));
+    let new_app = work.join(format!("yub4-tify-{}.app", r.version));
     if new_app.exists() {
         let _ = fs::remove_dir_all(&new_app);
     }
@@ -479,7 +484,7 @@ fn finalize_update(r: &UpdateRelease, part: &Path) -> Result<StagedInstall, Stri
         current
     } else {
         let home = std::env::var("HOME").map_err(|_| "HOME is not set")?;
-        let fallback = PathBuf::from(home).join("Applications").join("Mystify.app");
+        let fallback = PathBuf::from(home).join("Applications").join("yub4-tify.app");
         fs::create_dir_all(fallback.parent().unwrap_or(Path::new("/Applications")))
             .map_err(|e| format!("Applications folder: {e}"))?;
         fallback
@@ -574,9 +579,9 @@ fn write_user_desktop(exe: &Path) {
     }
     let exec = exe.to_string_lossy().replace('"', "\\\"");
     let text = format!(
-        "[Desktop Entry]\nType=Application\nName=Mystify\nComment=Independent Spotify client\nExec=\"{exec}\"\nIcon=mystify\nTerminal=false\nCategories=AudioVideo;Audio;Player;\n"
+        "[Desktop Entry]\nType=Application\nName=yub4-tify\nComment=Independent Spotify client\nExec=\"{exec}\"\nIcon=yub4-tify\nTerminal=false\nCategories=AudioVideo;Audio;Player;\n"
     );
-    let _ = fs::write(dir.join("mystify.desktop"), text);
+    let _ = fs::write(dir.join("yub4-tify.desktop"), text);
 }
 
 fn prune_previous() {
@@ -628,8 +633,7 @@ fn prune_backups(exe: &Path) {
         let file = entry.file_name();
         let Some(name) = file.to_str() else { continue };
         let own_backup = name.starts_with(&prefix) && (name.ends_with(".previous") || name.ends_with(".update"));
-        let legacy_backup = name.to_ascii_lowercase().starts_with("stopify.exe.") && name.ends_with(".previous");
-        if own_backup || legacy_backup {
+        if own_backup {
             let _ = fs::remove_file(entry.path());
         }
     }
@@ -649,7 +653,7 @@ impl StagedUpdate {
                     target
                         .file_name()
                         .and_then(|s| s.to_str())
-                        .unwrap_or("Mystify"),
+                        .unwrap_or("yub4-tify"),
                     unique_suffix()
                 ));
                 if target.exists() {
@@ -838,7 +842,7 @@ impl Updater {
             return tr("Couldn’t update. Try again.").into();
         }
         if let Some(version) = &self.available {
-            return tf("Update available: Mystify {version}", &[("version", version)]);
+            return tf("Update available: yub4-tify {version}", &[("version", version)]);
         }
         if self.status.is_empty() {
             tr("Updates arrive through GitHub Releases").into()
@@ -1060,14 +1064,14 @@ impl Updater {
                     )
                 } else if ready {
                     tf(
-                        "Mystify {version}  ·  Download complete",
+                        "yub4-tify {version}  ·  Download complete",
                         &[("version", &release.version)],
                     )
                 } else if failed {
                     self.status.clone()
                 } else {
                     tf(
-                        "Mystify {version}  ·  {size} MB",
+                        "yub4-tify {version}  ·  {size} MB",
                         &[
                             ("version", &release.version),
                             ("size", &format!("{:.1}", release.size as f64 / 1_000_000.)),
@@ -1243,7 +1247,7 @@ pub(super) fn update_primary(
             } else {
                 let border = theme
                     .button_border
-                    .unwrap_or_else(|| Color::white(0.18 * (1. - t)))
+                    .unwrap_or_else(|| tone(0.18 * (1. - t)))
                     .fade(op);
                 p.stroke(body, Corner::Capsule, 1., border);
             }
@@ -1305,18 +1309,18 @@ pub(super) fn update_secondary(ui: &mut Ui, slot: Rect, label: &str) -> bool {
     let theme = css::active();
     let op = theme.button_opacity.unwrap_or(1.0);
     let (top, bottom, border, fg) = if flat {
-        let fill = Color::white(0.09 + 0.07 * hover).fade(op);
-        let border = Color::white(0.14 + 0.10 * hover).fade(op);
+        let fill = tone(if portfolio::on() { 0.05 * hover } else { 0.09 + 0.07 * hover }).fade(op);
+        let border = tone(0.14 + 0.10 * hover).fade(op);
         let fg = theme.button_color.unwrap_or_else(text_color).fade(op);
         (fill, fill, border, fg)
     } else {
         let base_top = theme
             .button_bg
-            .unwrap_or_else(|| Color::white(0.13 + 0.07 * hover));
+            .unwrap_or_else(|| tone(0.13 + 0.07 * hover));
         let base_bottom = theme
             .button_bg_bottom
             .or(theme.button_bg)
-            .unwrap_or_else(|| Color::white(0.085 + 0.06 * hover));
+            .unwrap_or_else(|| tone(0.085 + 0.06 * hover));
         let (top, bottom) = if let Some(hov) = theme.button_hover_bg {
             (base_top.lerp(hov, hover), base_bottom.lerp(hov, hover))
         } else {
@@ -1324,7 +1328,7 @@ pub(super) fn update_secondary(ui: &mut Ui, slot: Rect, label: &str) -> bool {
         };
         let border = theme
             .button_border
-            .unwrap_or_else(|| Color::white(0.12 + 0.08 * hover))
+            .unwrap_or_else(|| tone(0.12 + 0.08 * hover))
             .fade(op);
         let fg = theme
             .button_color
@@ -1537,7 +1541,7 @@ impl News {
                 let a = ui.available();
                 welcome_header(
                     ui,
-                    tr("Mystify updated"),
+                    tr("yub4-tify updated"),
                     &tf("What’s new in {version}", &[("version", CURRENT_VERSION)]),
                     t,
                     false,
@@ -1576,7 +1580,7 @@ impl News {
                                     ui.painter().text(
                                         vec2(r.left() + 46., r.top()),
                                         &laid,
-                                        WHITE.fade(0.84),
+                                        text_color().fade(0.84),
                                     );
                                 } else {
                                     let laid = ui.layout_text(&line.text, &top_style);
@@ -1588,7 +1592,7 @@ impl News {
                                         Icon::Check,
                                         accent_color(),
                                     );
-                                    ui.painter().text(vec2(r.left() + 34., r.top()), &laid, WHITE);
+                                    ui.painter().text(vec2(r.left() + 34., r.top()), &laid, text_color());
                                 }
                             }
                             ui.space(4.);
@@ -1619,9 +1623,9 @@ mod tests {
     use super::*;
 
     #[test]
-    #[ignore = "queries Mystify's public GitHub release metadata"]
+    #[ignore = "queries yub4-tify's public GitHub release metadata"]
     fn check_public_release() {
-        let latest = fetch_latest().expect("query Mystify releases");
+        let latest = fetch_latest().expect("query yub4-tify releases");
         if let Some(release) = latest {
             assert!(version_newer(&release.version, CURRENT_VERSION));
             assert_eq!(release.asset, asset_name(&release.version));
@@ -1651,7 +1655,7 @@ mod tests {
         assert!(version_newer("v0.9.11", "0.9.10"));
         fs::remove_dir_all(dir).unwrap();
         // The release workflow asks for the same.
-        assert_eq!(include_str!("../../../RELEASE_NOTES.md").lines().next(), Some(&*format!("# Mystify {CURRENT_VERSION}")));
+        assert_eq!(include_str!("../../../RELEASE_NOTES.md").lines().next(), Some(&*format!("# yub4-tify {CURRENT_VERSION}")));
         assert!((1..=3).contains(&highlights().count()));
         let full = changelog_items();
         assert!(full.len() >= highlights().count());
@@ -1661,7 +1665,7 @@ mod tests {
     #[test]
     fn changelog_keeps_nested_details_and_cleans_headers() {
         let md = "\
-# Mystify 0.6.11
+# yub4-tify 0.6.11
 
 ## What's new
 
@@ -1795,11 +1799,11 @@ mod tests {
     fn parses_sha256sums() {
         let h = "a".repeat(64);
         let text = format!(
-            "{h}  Mystify-0.2.0-windows-x86_64.exe\n{}  *other.zip\n",
+            "{h}  yub4-tify-0.2.0-windows-x86_64.exe\n{}  *other.zip\n",
             "b".repeat(64)
         );
         assert_eq!(
-            checksum_from_sums(&text, "Mystify-0.2.0-windows-x86_64.exe").as_deref(),
+            checksum_from_sums(&text, "yub4-tify-0.2.0-windows-x86_64.exe").as_deref(),
             Some(h.as_str())
         );
         assert_eq!(checksum_from_sums(&text, "other.zip"), Some("b".repeat(64)));
@@ -1814,8 +1818,8 @@ mod tests {
         let (mount, other) = (dir.join("mount"), dir.join("other"));
         fs::create_dir_all(&mount).unwrap();
         fs::create_dir_all(&other).unwrap();
-        let exe = mount.canonicalize().unwrap().join("usr/bin/Mystify");
-        let app = dir.join("Mystify.AppImage");
+        let exe = mount.canonicalize().unwrap().join("usr/bin/yub4-tify");
+        let app = dir.join("yub4-tify.AppImage");
         assert_eq!(appimage_of(&exe, app.clone(), &mount), Some(app.clone()));
         assert_eq!(appimage_of(&exe, app.clone(), &other), None);
         assert_eq!(appimage_of(&exe, app.clone(), Path::new("/")), None);
@@ -1827,8 +1831,8 @@ mod tests {
     fn backups_of_other_programs_stay() {
         let dir = std::env::temp_dir().join(format!("mystify-backups-{}", unique_suffix()));
         fs::create_dir_all(&dir).unwrap();
-        let app = dir.join("Mystify.AppImage");
-        let old = dir.join("Mystify.AppImage.123.previous");
+        let app = dir.join("yub4-tify.AppImage");
+        let old = dir.join("yub4-tify.AppImage.123.previous");
         let foreign = dir.join("Editor.AppImage.123.previous");
         for path in [&app, &old, &foreign] {
             fs::write(path, "x").unwrap();
@@ -1850,8 +1854,8 @@ mod tests {
     fn run_mac_helper(new: bool, old: bool, block_move: bool) -> (Option<String>, bool, usize) {
         use std::os::unix::fs::PermissionsExt;
         let dir = std::env::temp_dir().join(format!("mystify it's-{}", unique_suffix()));
-        let app = dir.join("Applications").join("Mystify.app");
-        let staged = dir.join("Mystify-9.app");
+        let app = dir.join("Applications").join("yub4-tify.app");
+        let staged = dir.join("yub4-tify-9.app");
         let helper = dir.join("helper");
         let bin = dir.join("bin");
         for d in [&helper, &bin] {
@@ -1875,7 +1879,7 @@ mod tests {
             // Moving the new app into place fails, everything else works.
             tool(
                 "mv",
-                "#!/bin/sh\ncase \"$1\" in *Mystify-9.app) exit 1;; esac\nexec /bin/mv \"$@\"\n"
+                "#!/bin/sh\ncase \"$1\" in *yub4-tify-9.app) exit 1;; esac\nexec /bin/mv \"$@\"\n"
                     .into(),
             );
         }

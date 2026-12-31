@@ -1,6 +1,6 @@
-# Build for Mystify
+# Build for yub4-tify
 
-Mystify can be extended, restyled, or modified at three levels depending on what you want to change.
+yub4-tify can be extended, restyled, or modified at three levels depending on what you want to change.
 
 | Goal | What you write | Needs Rust build? | Guide |
 | --- | --- | --- | --- |
@@ -8,13 +8,13 @@ Mystify can be extended, restyled, or modified at three levels depending on what
 | Change colors, corners, spacing, layout placement, fonts, wallpaper, or reactive visuals | One `.css` file (with optional `<script>`) | No (works in the downloaded app) | [Theme & Scripting Guide](themes.md) |
 | Change core playback, UI pages, audio DSP, lyrics, casting, or translations | Rust crates or `i18n/*.json` | Yes (except GitHub translation edits) | [App Architecture & Contributing Guide](app.md) |
 
-## Where Mystify stores local files
+## Where yub4-tify stores local files
 
 | Platform | App data folder (`<data_dir>`) |
 | --- | --- |
-| Windows | `%LOCALAPPDATA%\mystify` |
-| Linux | `~/.local/share/mystify` (or `$XDG_DATA_HOME/mystify`) |
-| macOS | `~/Library/Application Support/mystify` |
+| Windows | `%LOCALAPPDATA%\yub4-tify` |
+| Linux | `~/.local/share/yub4-tify` (or `$XDG_DATA_HOME/yub4-tify`) |
+| macOS | `~/Library/Application Support/yub4-tify` |
 
 Inside `<data_dir>`:
 
@@ -41,4 +41,4 @@ All of these can be built today with the sandboxed JavaScript API:
 | Create a playlist seeded from the current track | `Mystify.playlists.create`, `Mystify.playlists.add` (`playlists`) |
 | Scrobble or sync playback to a webhook/service | `fetch`, `songchange` (`network`) |
 
-Extensions cannot add full custom pages, play separate audio streams, read arbitrary local files, or access your Spotify credentials. If your idea needs a new native capability, open a feature request on [GitHub Issues](https://github.com/Angelydapeely56/Mystify/issues).
+Extensions cannot add full custom pages, play separate audio streams, read arbitrary local files, or access your Spotify credentials. If your idea needs a new native capability, open a feature request on [GitHub Issues](https://github.com/yub4-arema/yub4-tify/issues).

@@ -236,7 +236,7 @@ impl Desk {
             ui.ctx.request_repaint();
         }
         settings::setting_hint(ui, tr(if cfg!(windows) {
-            "The window becomes glass over your desktop. Screenshots and screen sharing leave Mystify out while this is on."
+            "The window becomes glass over your desktop. Screenshots and screen sharing leave yub4-tify out while this is on."
         } else {
             "The window becomes glass over your desktop. Your desktop’s own settings decide whether it is blurred."
         }));

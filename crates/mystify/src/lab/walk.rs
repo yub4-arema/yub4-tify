@@ -17,6 +17,7 @@ mod moods;
 mod own_sections;
 mod gallery;
 mod own_themes;
+mod portfolio;
 mod save_menu;
 mod hidden_tracks;
 
@@ -1067,7 +1068,7 @@ fn sung_page() -> Page {
         line(21_000, "꽃피는 산골", &[(0, 21_000, 21_600), (10, 21_700, 22_800)]),
         line(32_000, "And start again from two", &[]),
     ];
-    Page::Lyrics(lyrics::Lyrics { sync_type: "SYLLABLE_SYNCED".into(), lines, provider_display_name: Some("Mystify fixtures".into()), ..Default::default() })
+    Page::Lyrics(lyrics::Lyrics { sync_type: "SYLLABLE_SYNCED".into(), lines, provider_display_name: Some("yub4-tify fixtures".into()), ..Default::default() })
 }
 #[tokio::test(flavor = "multi_thread")]
 #[ignore = "needs MYSTIFY_FIXTURE and a GPU"]
@@ -1247,7 +1248,7 @@ fn the_first_start_asks_for_a_version() {
         let image = image::RgbaImage::from_raw(size.0, size.1, host.pixels()).expect("a full frame");
         let out = PathBuf::from(std::env::var("LAB_OUT").unwrap_or("target/ui-lab/shots".into()));
         image.save(out.join(format!("sp-00-{tag}-choice.png"))).expect("a writable folder");
-        let card = host.ctx.access_nodes().iter().find(|n| n.label == "Mystify").expect("a card").rect;
+        let card = host.ctx.access_nodes().iter().find(|n| n.label == "yub4-tify").expect("a card").rect;
         assert!(host.ctx.screen.contains(card.min) && host.ctx.screen.contains(card.max), "{tag}: {card:?}");
         for e in [E::PointerMoved(card.center()), E::PointerDown, E::PointerUp] {
             host.step(&mut app, 1. / 60., &[e]);
@@ -2062,7 +2063,7 @@ async fn equalizer_in_small_windows() {
         w.desk().v.connect = crate::connect::ConnectState { enabled: true, connected: true, cluster: Some(cluster), ..Default::default() };
         w.wait().await;
         w.save(&format!("9d-equalizer-{tag}-remote"));
-        w.click("Play on Mystify to see the spectrum");
+        w.click("Play on yub4-tify to see the spectrum");
         assert!(w.desk().v.pane == Pane::Connect);
     }
 }
@@ -2114,7 +2115,7 @@ async fn zoom_in_settings() {
 #[tokio::test(flavor = "multi_thread")]
 #[ignore = "needs MYSTIFY_FIXTURE and a GPU"]
 async fn settings_at_every_size() {
-    const CLOSE: &str = "Close button should minimize the Mystify window";
+    const CLOSE: &str = "Close button should minimize the yub4-tify window";
     for (size, tag) in [(SMALL, "small"), (NORMAL, "normal"), (WIDE, "wide"), ((2560, 1400), "huge")] {
         // One size alone, so that several can run next to each other.
         if std::env::var("LAB_SIZE").is_ok_and(|only| only != tag) {
@@ -2311,7 +2312,7 @@ async fn covers_and_debug_info_in_settings() {
     w.save("96-debug-info");
     let copied: Vec<_> = w.host.ctx.host_commands.iter().filter_map(|c| if let rust_glass::context::HostCommand::Copy(s) = c { Some(s.clone()) } else { None }).collect();
     let [text] = &copied[..] else { panic!("copied {} times", copied.len()) };
-    assert!(text.starts_with(&format!("**Mystify** {}", debug_info::build())) && text.contains("- RAM: ") && !text.contains("Mira"), "{text}");
+    assert!(text.starts_with(&format!("**yub4-tify** {}", debug_info::build())) && text.contains("- RAM: ") && !text.contains("Mira"), "{text}");
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -3007,7 +3008,7 @@ async fn updates_from_settings_and_sidebar() {
         w.click("Update to 99.0.0");
         w.wait().await;
         assert!(w.find("Update Now").is_some());
-        assert_eq!(w.desk().updater.summary(), "Update available: Mystify 99.0.1");
+        assert_eq!(w.desk().updater.summary(), "Update available: yub4-tify 99.0.1");
         w.save(&format!("refreshed-offer-{tag}"));
         w.click("Not Now");
         w.wait().await;

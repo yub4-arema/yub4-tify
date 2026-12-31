@@ -556,7 +556,7 @@ fn marker_button(ui:&mut Ui,key:&str,r:Rect,label:&str,symbol:&str,enabled:bool,
             p.fill(r,7.,mini_accent().fade(0.17));
             p.stroke(r,7.,1.,mini_accent().fade(0.7));
         } else if hover>0.001 {
-            p.fill(r,7.,Color::white(0.10*hover));
+            p.fill(r,7.,tone(0.10*hover));
         }
         center(ui,r,symbol,11.,Weight::Bold,if selected {mini_accent()} else {MUTED});
         hit.clicked()
@@ -633,7 +633,7 @@ fn mini_lyrics_panel(ui:&mut Ui,a:Rect,snapshot:&Snapshot)->bool{
                 if !ui.clip.intersects(&r){continue;}
                 let on=synced&&sung::is_line_active(l,i,active,now_ms);
                 let words=if line.words.trim().is_empty(){"· · ·"}else{line.words.as_str()};
-                let color=if !synced||on{WHITE}else{MUTED.fade(0.66)};
+                let color=if !synced||on{text_color()}else{muted_color().fade(0.66)};
                 let layout=ui.layout_text(words,&style);
                 let x=if l.is_rtl{r.right()-layout.size.x-4.}else{r.left()+4.};
                 ui.painter().text(vec2(x,r.center().y-layout.size.y*0.5),&layout,color);
@@ -761,7 +761,7 @@ pub fn draw(
             let from=ui.ctx.access_nodes().len();
             let r=ui.add_enabled(snapshot.can_volume,|ui|ui.add(
                 Slider::new(&mut volume,0.0..=1.0).scale(0.46).width(slider.width())
-                    .tint(text_color()).track_color(Color::white(0.13))));
+                    .tint(text_color()).track_color(tone(0.13))));
             ui.ctx.access_label_since(from,tr("Volume"));
             if snapshot.can_volume && r.changed() { action=Some(MiniAction::Volume(volume)); }
         });
@@ -786,7 +786,7 @@ pub fn draw(
             let from=ui.ctx.access_nodes().len();
             let r=ui.add_enabled(can_seek,|ui|ui.add(
                 Slider::new(&mut pos,0.0..=1.0).tracking().scale(0.46).width(l.seek.width())
-                    .tint(mini_accent()).track_color(Color::white(0.14))));
+                    .tint(mini_accent()).track_color(tone(0.14))));
             ui.ctx.access_label_since(from,tr("Playback position"));
             if can_seek && r.held { ui.ctx.set(mem,Some(pos)); }
             else { ui.ctx.set(mem,None::<f32>); }
@@ -1350,7 +1350,7 @@ mod tests {
             event_loop::EventLoop, platform::windows::EventLoopBuilderExtWindows,
         };
         let event_loop = EventLoop::builder().with_any_thread(true).build().unwrap();
-        let attrs = Window::default_attributes().with_title("Mystify mini geometry test")
+        let attrs = Window::default_attributes().with_title("yub4-tify mini geometry test")
             .with_decorations(false).with_active(false)
             .with_inner_size(LogicalSize::new(900., 600.))
             .with_min_inner_size(LogicalSize::new(NORMAL_MIN_W, NORMAL_MIN_H));
@@ -1400,7 +1400,7 @@ mod tests {
             since:Instant, original:Option<Placement>, above:F }
         impl<F:Fn(&Window)->bool> ApplicationHandler for Native<F> {
             fn resumed(&mut self,el:&ActiveEventLoop) {
-                let attrs=Window::default_attributes().with_title("Mystify mini native QA")
+                let attrs=Window::default_attributes().with_title("yub4-tify mini native QA")
                     .with_inner_size(LogicalSize::new(900.,600.))
                     .with_min_inner_size(LogicalSize::new(760.,540.))
                     .with_visible(true);

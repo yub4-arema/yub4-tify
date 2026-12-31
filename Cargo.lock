@@ -2014,7 +2014,7 @@ checksum = "743fb55ba31b18fb1ecef6bdc9aa2743314978ac084044301a7eee33fb99a20d"
 
 [[package]]
 name = "mystify"
-version = "0.10.0"
+version = "0.11.0"
 dependencies = [
  "base64 0.22.1",
  "block2 0.6.2",
@@ -2051,7 +2051,7 @@ dependencies = [
 
 [[package]]
 name = "mystify-audio"
-version = "0.10.0"
+version = "0.11.0"
 dependencies = [
  "claxon",
  "cpal",
@@ -2066,7 +2066,7 @@ dependencies = [
 
 [[package]]
 name = "mystify-core"
-version = "0.10.0"
+version = "0.11.0"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
@@ -2094,7 +2094,7 @@ dependencies = [
 
 [[package]]
 name = "mystify-player"
-version = "0.10.0"
+version = "0.11.0"
 dependencies = [
  "mystify-audio",
  "mystify-core",
@@ -2105,7 +2105,7 @@ dependencies = [
 
 [[package]]
 name = "mystify-proto"
-version = "0.10.0"
+version = "0.11.0"
 
 [[package]]
 name = "naga"

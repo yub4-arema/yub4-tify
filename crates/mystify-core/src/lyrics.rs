@@ -11,7 +11,7 @@ use serde_json::Value;
 use std::time::Duration;
 
 /// LRCLIB asks clients to say who they are.
-const LRCLIB_AGENT: &str = concat!("Mystify/", env!("CARGO_PKG_VERSION"));
+const LRCLIB_AGENT: &str = concat!("yub4-tify/", env!("CARGO_PKG_VERSION"));
 /// How long community lyrics may still take once Spotify has answered:
 /// `[word-synced, line-synced, unsynced-or-empty, spotify-errored]`.
 const COMMUNITY_WAIT: [Duration; 4] = [

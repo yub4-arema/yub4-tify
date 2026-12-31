@@ -402,7 +402,7 @@ impl Desk {
         let label = if self.extra.everyday.remaining {
             format!("−{}", format_ms(duration.saturating_sub((duration as f32 * pos) as u64)))
         } else { format_ms(duration) };
-        center(ui, time, &label, 12., Weight::Medium, MUTED.lerp(text_color(), h))
+        center(ui, time, &label, 12., Weight::Medium, muted_color().lerp(text_color(), h))
     }
     fn remote_volume_locked(&self) -> bool {
         self.remote_target().is_some_and(|id| {
@@ -606,10 +606,10 @@ impl Desk {
         let ring = |k: f32| Rect::from_center_size(mid, Vec2::splat(r * 2. * k));
         ui.painter().fill(a, Corner::Capsule, Color::hex(0x0b0b0c));
         for k in [0.94, 0.86, 0.78, 0.7] {
-            ui.painter().stroke(ring(k), Corner::Capsule, 1., Color::white(0.07));
+            ui.painter().stroke(ring(k), Corner::Capsule, 1., tone(0.07));
         }
         for turn in [0., std::f32::consts::PI] {
-            ui.painter().arc(mid, r * 0.92, r * 0.26, angle + turn, 0.55, Color::white(0.), Color::white(0.16));
+            ui.painter().arc(mid, r * 0.92, r * 0.26, angle + turn, 0.55, tone(0.), tone(0.16));
         }
         self.cover(ui, ring(0.6), &t.art, true, Icon::Music);
         ui.painter().fill(ring(0.09), Corner::Capsule, Color::hex(0x0b0b0c));
@@ -1319,9 +1319,9 @@ impl Desk {
         let flat = css::spotify();
         let can_edit = self.remote_target().is_none();
         if flat {
-            let b = sidebar::side_title(ui, label, 52.);
             let more = tr("Clear");
             let w = ui.ctx.measure(more, 12.6, Weight::Bold).x + 1.;
+            let b = sidebar::side_title_beside(ui, label, 52., if can_edit { w + 12. } else { 0. });
             if can_edit
                 && link_text_ex(ui, ("clear", id), sub(b, b.width() - w, 0., w, b.height()), more, 12.6, Weight::Bold, MUTED).0
             {

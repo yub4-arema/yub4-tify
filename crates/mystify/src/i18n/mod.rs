@@ -527,8 +527,8 @@ mod tests {
         assert_eq!(lookup(Language::French, "Settings"), Some("Réglages"));
         let map = catalog(Language::Russian).expect("catalog");
         assert_eq!(
-            map["Welcome to Mystify"],
-            lookup(Language::Russian, "Welcome to Mystify").unwrap()
+            map["Welcome to yub4-tify"],
+            lookup(Language::Russian, "Welcome to yub4-tify").unwrap()
         );
     }
 

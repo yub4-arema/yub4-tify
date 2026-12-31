@@ -315,7 +315,7 @@ struct SessionInner {
 ///
 /// Supports both the desktop DPoP-bound refresh token in `dbrts` and a
 /// standard refresh token obtained through the OAuth device login flow
-/// (`%LOCALAPPDATA%\mystify\session.json`). Every `ApiClient` that holds
+/// (`%LOCALAPPDATA%\yub4-tify\session.json`). Every `ApiClient` that holds
 /// one session shares the same token state, so loader, image and audio workers
 /// all benefit from a single refresh and retry transparently (both before
 /// expiry and on an unexpected HTTP 401).

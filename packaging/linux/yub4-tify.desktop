@@ -1,11 +1,11 @@
 [Desktop Entry]
 Type=Application
-Name=Mystify
+Name=yub4-tify
 GenericName=Music Player
 Comment=Listen to Spotify
-Exec=Mystify
-Icon=mystify
+Exec=yub4-tify
+Icon=yub4-tify
 Terminal=false
 Categories=AudioVideo;Audio;Music;Player;
 Keywords=spotify;music;player;
-StartupWMClass=mystify
+StartupWMClass=yub4-tify

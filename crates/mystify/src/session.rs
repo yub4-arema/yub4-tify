@@ -351,6 +351,9 @@ impl PreloadedDesk {
                 },
             },
         };
+        if !cfg!(test) {
+            extra.choose_portfolio_once();
+        }
         let language_first = extra.language.is_none();
         if language_first {
             extra.language = Some(crate::i18n::Language::detect());
@@ -1960,12 +1963,12 @@ fn evict_page_map(
             Some(t) => {
                 let artists = t.artist_names.trim();
                 if artists.is_empty() {
-                    format!("Mystify — {}", t.title)
+                    format!("yub4-tify — {}", t.title)
                 } else {
-                    format!("Mystify — {} — {}", t.title, artists)
+                    format!("yub4-tify — {} — {}", t.title, artists)
                 }
             }
-            None => "Mystify".into(),
+            None => "yub4-tify".into(),
         };
         let playing = a.is_playing();
         if self

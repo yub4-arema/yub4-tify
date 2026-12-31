@@ -129,7 +129,7 @@ impl Desk {
             if !item.bundled {
                 facts.push(item.file.clone());
             } else {
-                facts.push(tr("Comes with Mystify").to_owned());
+                facts.push(tr("Comes with yub4-tify").to_owned());
             }
             let facts_x = status_end + 10.;
             let facts_w = (top.left() + 92. + title_w - facts_x).max(0.);

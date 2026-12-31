@@ -127,7 +127,7 @@ mod imp {
     use zbus::interface;
     use zbus::zvariant::{OwnedObjectPath, OwnedValue, Str, Value};
 
-    const BUS_NAME: &str = "org.kde.StatusNotifierItem.mystify";
+    const BUS_NAME: &str = "org.kde.StatusNotifierItem.yub4-tify";
     const ITEM_PATH: &str = "/StatusNotifierItem";
     const ITEM: &str = "org.kde.StatusNotifierItem";
     const WATCHER: &str = "org.kde.StatusNotifierWatcher";
@@ -158,7 +158,7 @@ mod imp {
     fn tip() -> String {
         TIP.lock()
             .map(|s| s.clone())
-            .unwrap_or_else(|_| "Mystify".into())
+            .unwrap_or_else(|_| "yub4-tify".into())
     }
 
     fn icon_pixmap() -> Vec<Pixmap> {
@@ -189,11 +189,11 @@ mod imp {
         }
         #[zbus(property)]
         fn id(&self) -> String {
-            "mystify".into()
+            "yub4-tify".into()
         }
         #[zbus(property)]
         fn title(&self) -> String {
-            "Mystify".into()
+            "yub4-tify".into()
         }
         #[zbus(property)]
         fn status(&self) -> String {
@@ -207,7 +207,7 @@ mod imp {
         fn icon_theme_path(&self) -> String {
             String::new()
         }
-        // No icon named "mystify" is installed in any icon theme, and bars that
+        // No icon named "yub4-tify" is installed in any icon theme, and bars that
         // prefer the name draw a missing-icon square instead of the picture.
         // With no name they use `icon_pixmap`.
         #[zbus(property)]
@@ -288,9 +288,9 @@ mod imp {
             let label = match id {
                 1 => {
                     if VISIBLE.load(Ordering::Relaxed) {
-                        tr("Hide Mystify")
+                        tr("Hide yub4-tify")
                     } else {
-                        tr("Show Mystify")
+                        tr("Show yub4-tify")
                     }
                 }
                 2 => {
@@ -302,7 +302,7 @@ mod imp {
                 }
                 3 => tr("Next track"),
                 4 => tr("Previous track"),
-                5 => tr("Quit Mystify"),
+                5 => tr("Quit yub4-tify"),
                 _ => "",
             };
             p.insert("label".into(), sval(label));
@@ -597,7 +597,7 @@ mod imp {
                     item.setMenu(None);
                 }
             }
-            #[unsafe(method(quitMystify:))]
+            #[unsafe(method(quityub4-tify:))]
             fn quit(&self, _sender: Option<&AnyObject>) {
                 EXITING.store(true, Ordering::Relaxed);
                 push(Command::Quit);
@@ -655,7 +655,7 @@ mod imp {
         let item = NSStatusBar::systemStatusBar().statusItemWithLength(NSVariableStatusItemLength);
         if let Some(button) = item.button(mtm) {
             button.setTitle(&NSString::from_str("♪"));
-            button.setToolTip(Some(&NSString::from_str("Mystify")));
+            button.setToolTip(Some(&NSString::from_str("yub4-tify")));
         }
         let menu = NSMenu::new(mtm);
         menu.setAutoenablesItems(false);
@@ -664,7 +664,7 @@ mod imp {
         let visibility = menu_item(
             &menu,
             mtm,
-            crate::i18n::tr("Hide Mystify"),
+            crate::i18n::tr("Hide yub4-tify"),
             sel!(toggleVisibility:),
             target,
         );
@@ -697,8 +697,8 @@ mod imp {
         let quit = menu_item(
             &menu,
             mtm,
-            crate::i18n::tr("Quit Mystify"),
-            sel!(quitMystify:),
+            crate::i18n::tr("Quit yub4-tify"),
+            sel!(quityub4-tify:),
             target,
         );
         if let Some(button) = item.button(mtm) {
@@ -736,9 +736,9 @@ mod imp {
 
     fn sync_visibility(tray: &MacTray) {
         let label = if VISIBLE.load(Ordering::Relaxed) {
-            crate::i18n::tr("Hide Mystify")
+            crate::i18n::tr("Hide yub4-tify")
         } else {
-            crate::i18n::tr("Show Mystify")
+            crate::i18n::tr("Show yub4-tify")
         };
         tray.visibility.setTitle(&NSString::from_str(label));
     }
@@ -761,7 +761,7 @@ mod imp {
                 tray.previous
                     .setTitle(&NSString::from_str(crate::i18n::tr("Previous track")));
                 tray.quit
-                    .setTitle(&NSString::from_str(crate::i18n::tr("Quit Mystify")));
+                    .setTitle(&NSString::from_str(crate::i18n::tr("Quit yub4-tify")));
             }
         });
     }
@@ -918,7 +918,7 @@ mod imp {
         data.hIcon = HICON(HICON_RAW.load(Ordering::Relaxed) as *mut _);
         let tip = TIP.lock().map(|s| s.clone()).unwrap_or_default();
         let tip = if tip.is_empty() {
-            "Mystify".to_owned()
+            "yub4-tify".to_owned()
         } else {
             tip
         };
@@ -982,9 +982,9 @@ mod imp {
             menu,
             1,
             if visible {
-                tr("Hide Mystify")
+                tr("Hide yub4-tify")
             } else {
-                tr("Show Mystify")
+                tr("Show yub4-tify")
             },
         );
         menu_separator(menu);
@@ -1000,7 +1000,7 @@ mod imp {
         menu_item(menu, 3, tr("Next track"));
         menu_item(menu, 4, tr("Previous track"));
         menu_separator(menu);
-        menu_item(menu, 5, tr("Quit Mystify"));
+        menu_item(menu, 5, tr("Quit yub4-tify"));
         let mut point = POINT::default();
         let _ = unsafe { GetCursorPos(&mut point) };
         unsafe {

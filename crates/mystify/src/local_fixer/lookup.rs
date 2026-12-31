@@ -61,7 +61,7 @@ pub(super) fn split_artist_title(s: &str) -> Option<(String, String)> {
 
 fn client() -> Result<reqwest::Client, String> {
     mystify_core::proxy::init_tls();
-    reqwest::Client::builder().timeout(Duration::from_secs(20)).user_agent("Mystify").build().map_err(|e| e.to_string())
+    reqwest::Client::builder().timeout(Duration::from_secs(20)).user_agent("yub4-tify").build().map_err(|e| e.to_string())
 }
 
 /// What to search for: the artist and the cleaned title, taken from the tags or the file name.

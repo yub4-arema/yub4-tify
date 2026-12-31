@@ -12,8 +12,8 @@ async fn silent_clip(session: &mut UpnpSession, dir: &Path, name: &str, ms: u64)
     fs::write(&path, encode_wav_16bit(44100, 2, &silent)).unwrap();
     let track = Track {
         uri: format!("mystify:test:{name}"),
-        title: format!("Mystify silent test {name}"),
-        artist_names: "Mystify".into(),
+        title: format!("yub4-tify silent test {name}"),
+        artist_names: "yub4-tify".into(),
         duration_ms: ms,
         ..Default::default()
     };

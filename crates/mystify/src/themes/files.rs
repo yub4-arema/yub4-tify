@@ -415,7 +415,7 @@ impl Desk {
         if std::mem::replace(&mut self.v.theme_shape, shape) != shape {
             self.look = Look::of(self.extra.skin.unwrap_or_default()).themed(&theme);
         }
-        if std::mem::replace(&mut self.v.backdrop, css::backdrop()) != css::backdrop() {
+        if std::mem::replace(&mut self.v.backdrop, css::blurs()) != css::blurs() {
             self.art.clear(ctx);
         }
         let own = self.themes.find(self.effective_theme());
@@ -423,6 +423,7 @@ impl Desk {
         let title = own.and_then(|t| t.title_font.as_deref()).or(font).unwrap_or(TITLE_FONT);
         let font = font.unwrap_or(FONT);
         if ctx.text.sans != font || ctx.text.title != title {
+            portfolio::add_font(ctx, font);
             (ctx.text.sans, ctx.text.title) = (font.to_owned(), title.to_owned());
             // Forgets text laid out in the font before.
             ctx.text.add_font(Vec::new());
@@ -451,7 +452,7 @@ impl Desk {
                 self.set_theme(ctx, &id);
                 ctx.toast(Some(Icon::Check), tr("Theme added"))
             }
-            None => ctx.toast(Some(Icon::Warning), tr("This file has no Mystify theme in it")),
+            None => ctx.toast(Some(Icon::Warning), tr("This file has no yub4-tify theme in it")),
         }
     }
     /// Adds a theme that was pasted as text. Returns whether `text` is one.

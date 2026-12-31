@@ -18,7 +18,7 @@ const MAX_EVENTS: usize = 256;
 const MAX_ERRORS: usize = 48;
 const MAX_CRASH_FILES: usize = 10;
 const MAX_SESSION_LOG_BYTES: usize = 512 * 1024;
-const CRASH_HEADER: &str = "=== Mystify Crash Report ===";
+const CRASH_HEADER: &str = "=== yub4-tify Crash Report ===";
 
 struct State {
     started: Option<Instant>,
@@ -421,7 +421,7 @@ pub fn extract_summary(report: &str) -> Option<String> {
         } else if line == "--- Backtrace ---" {
             in_bt = true;
         } else if in_bt && frames.len() < 4 {
-            if line.contains("mystify") || line.contains("rust_glass") {
+            if line.contains("yub4_tify") || line.contains("mystify") || line.contains("rust_glass") {
                 frames.push(sanitize(line));
             }
         }
@@ -462,7 +462,7 @@ pub fn write_debug_log(report: &str) -> Option<PathBuf> {
     let dir = logs_dir();
     std::fs::create_dir_all(&dir).ok()?;
     let (iso, _) = utc_stamp();
-    let mut out = format!("=== Mystify Debug Log ===\nTimestamp (UTC): {iso}\n\n");
+    let mut out = format!("=== yub4-tify Debug Log ===\nTimestamp (UTC): {iso}\n\n");
     out.push_str(&sanitize(report));
     if !out.ends_with('\n') {
         out.push('\n');
@@ -517,9 +517,9 @@ struct MystifyLogger;
 static LOGGER: MystifyLogger = MystifyLogger;
 
 fn is_own_log_target(target: &str) -> bool {
-    target.starts_with("mystify")
+    target.starts_with("yub4_tify")
+        || target.starts_with("mystify")
         || target.starts_with("rust_glass")
-        || target.starts_with("stopify")
 }
 
 fn short_target(target: &str) -> &str {
@@ -578,7 +578,7 @@ fn init_session_log() {
     let (iso, _) = utc_stamp();
     let mut writer = BufWriter::new(file);
     let header = format!(
-        "=== Mystify Session Log ===\nStarted (UTC): {iso}\nBuild: {}\nOS: {} / {}\nPID: {}\n\n",
+        "=== yub4-tify Session Log ===\nStarted (UTC): {iso}\nBuild: {}\nOS: {} / {}\nPID: {}\n\n",
         crate::debug_info::build(),
         std::env::consts::OS,
         std::env::consts::ARCH,
@@ -769,13 +769,13 @@ pub fn install() {
             use windows::core::PCWSTR;
             use windows::Win32::UI::WindowsAndMessaging::{MessageBoxW, MB_ICONERROR, MB_OK};
             let body_text = format!(
-                "Mystify ran into an unexpected error and had to close.\n\nLocation: {}\nReason: {}\n\nA full crash report was saved to:\n{}\n\nYou can also use Settings → System → About → Copy debug info on next launch to share it in a bug report.",
+                "yub4-tify ran into an unexpected error and had to close.\n\nLocation: {}\nReason: {}\n\nA full crash report was saved to:\n{}\n\nYou can also use Settings → System → About → Copy debug info on next launch to share it in a bug report.",
                 sanitize(&location),
                 sanitize(&message),
                 last_path.display()
             );
             let body: Vec<u16> = body_text.encode_utf16().chain(Some(0)).collect();
-            let title: Vec<u16> = "Mystify Crash Report".encode_utf16().chain(Some(0)).collect();
+            let title: Vec<u16> = "yub4-tify Crash Report".encode_utf16().chain(Some(0)).collect();
             unsafe {
                 MessageBoxW(None, PCWSTR(body.as_ptr()), PCWSTR(title.as_ptr()), MB_OK | MB_ICONERROR);
             }
@@ -816,7 +816,7 @@ mod tests {
             "GPU: TestGPU | route=Album | focused=true",
             &["[+3.2s] route: Album".into()],
             &["[+3.0s] playback: http status 429".into()],
-            "   0: mystify::pages::artwork_uv\n   1: rust_glass::app::run",
+            "   0: yub4_tify::pages::artwork_uv\n   1: rust_glass::app::run",
         );
         assert!(!report.contains("Dev"));
         assert!(report.contains("Kind: Rust Panic"), "{report}");
@@ -826,12 +826,12 @@ mod tests {
         assert!(summary.contains("2026-12-28T09:00:00Z"));
         assert!(summary.contains("pages.rs:2723:41"));
         assert!(summary.contains("min > max"));
-        assert!(summary.contains("mystify::pages::artwork_uv"));
+        assert!(summary.contains("yub4_tify::pages::artwork_uv"));
     }
 
     #[test]
     fn corrupted_css_template_is_not_treated_as_crash_report() {
-        let bogus = "/* Mystify Custom CSS — changes apply immediately (hot-reload)\n * :root { --bg-top: #181825; }\n */";
+        let bogus = "/* yub4-tify Custom CSS — changes apply immediately (hot-reload)\n * :root { --bg-top: #181825; }\n */";
         assert!(!is_valid_crash_report(bogus));
         assert!(extract_summary(bogus).is_none());
     }

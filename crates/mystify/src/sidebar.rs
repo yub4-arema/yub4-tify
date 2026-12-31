@@ -577,9 +577,13 @@ impl Desk {
 }
 /// The title of a group of rows. The first row begins 16 points under its middle.
 pub fn side_title(ui: &mut Ui, s: &str, h: f32) -> Rect {
+    side_title_beside(ui, s, h, 0.)
+}
+/// [`side_title`] that leaves `taken` points free at the end of the line.
+pub fn side_title_beside(ui: &mut Ui, s: &str, h: f32, taken: f32) -> Rect {
     let a = row(ui, h);
     let line = sub(a, ROW_PAD, h - 27., a.width() - 2. * ROW_PAD, 22.);
-    text(ui, line, s, TEXT, Weight::Bold, WHITE);
+    text(ui, sub(line, 0., 0., line.width() - taken, line.height()), s, TEXT, Weight::Bold, WHITE);
     line
 }
 pub const ROW_HEIGHT: f32 = ROW;

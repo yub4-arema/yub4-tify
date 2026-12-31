@@ -62,21 +62,21 @@ jobs:
         if: ${{ !cancelled() && runner.os == 'Linux' }}
         run: |
           mkdir pack
-          cp target/release/Mystify packaging/linux/mystify.desktop packaging/linux/INSTALL.txt pack/
-          cp assets/logo-256.png pack/mystify.png
-          tar -czf mystify-linux.tar.gz -C pack Mystify mystify.desktop mystify.png INSTALL.txt
+          cp target/release/yub4-tify packaging/linux/yub4-tify.desktop packaging/linux/INSTALL.txt pack/
+          cp assets/logo-256.png pack/yub4-tify.png
+          tar -czf yub4-tify-linux.tar.gz -C pack yub4-tify yub4-tify.desktop yub4-tify.png INSTALL.txt
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() && runner.os == 'Linux' }}
         with:
-          name: mystify-linux
-          path: mystify-linux.tar.gz
+          name: yub4-tify-linux
+          path: yub4-tify-linux.tar.gz
           if-no-files-found: error
       - name: Pack the Mac app
         if: ${{ !cancelled() && runner.os == 'macOS' }}
-        run: ./scripts/package-macos.sh target/{aarch64,x86_64}-apple-darwin/release/Mystify
+        run: ./scripts/package-macos.sh target/{aarch64,x86_64}-apple-darwin/release/yub4-tify
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() && runner.os == 'macOS' }}
         with:
-          name: mystify-macos
+          name: yub4-tify-macos
           path: dist/macos/*.zip
           if-no-files-found: error

@@ -2,15 +2,14 @@
 //! window forward instead of creating another copy.
 use std::time::{Duration, Instant};
 
-/// Installed copies are called `Mystify.exe` (or legacy `Stopify.exe`), downloaded ones carry the version in their name.
+/// Installed copies are called `yub4-tify.exe`, downloaded ones carry the version in their name.
 #[cfg(any(windows, test))]
 pub(crate) fn player_file(path: &std::path::Path) -> bool {
     let name = path.to_string_lossy().to_ascii_lowercase();
     let name = name.rsplit(['/', '\\']).next().unwrap_or_default();
     name.strip_suffix(".exe")
         .and_then(|name| {
-            name.strip_prefix("mystify")
-                .or_else(|| name.strip_prefix("stopify"))
+            name.strip_prefix("yub4-tify")
         })
         .is_some_and(|rest| rest.is_empty() || rest.starts_with(['-', ' ', '(', '_', '.']))
 }
@@ -77,8 +76,7 @@ mod imp {
         },
     };
 
-    // Share the lock with older builds during profile migration.
-    const MUTEX: &str = "Local\\Stopify.Player.v1";
+    const MUTEX: &str = "Local\\yub4-tify.Player.v1";
 
     pub struct Guard(Option<HANDLE>);
 
@@ -133,10 +131,7 @@ mod imp {
         let mut text = [0u16; 64];
         let len = GetWindowTextW(hwnd, &mut text);
         if len > 0
-            && matches!(
-                String::from_utf16_lossy(&text[..len as usize]).as_str(),
-                "Mystify" | "Stopify"
-            )
+            && String::from_utf16_lossy(&text[..len as usize]) == "yub4-tify"
             && is_player(window_pid(hwnd))
             && !search.found.contains(&hwnd)
         {
@@ -310,7 +305,7 @@ mod imp {
             }
         }
         if failed {
-            Err(crate::i18n::tr("Couldn’t close the open Mystify window.").into())
+            Err(crate::i18n::tr("Couldn’t close the open yub4-tify window.").into())
         } else {
             Ok(selected.len())
         }
@@ -362,7 +357,7 @@ mod imp {
         #[cfg(target_os = "macos")]
         {
             return Command::new("osascript")
-                .args(["-e", r#"tell application "Mystify" to activate"#])
+                .args(["-e", r#"tell application "yub4-tify" to activate"#])
                 .output()
                 .is_ok_and(|out| out.status.success());
         }
@@ -373,14 +368,14 @@ mod imp {
                 return true;
             }
             for (bin, args) in [
-                ("wmctrl", vec!["-a", "Mystify"]),
+                ("wmctrl", vec!["-a", "yub4-tify"]),
                 (
                     "xdotool",
                     vec![
                         "search",
                         "--onlyvisible",
                         "--name",
-                        "^Mystify$",
+                        "^yub4-tify$",
                         "windowactivate",
                         "--sync",
                     ],
@@ -420,21 +415,21 @@ mod tests {
     use std::path::Path;
 
     #[test]
-    fn only_mystify_programs_count_as_the_player() {
+    fn only_our_programs_count_as_the_player() {
         for path in [
-            r"C:\Users\a\AppData\Local\Programs\Mystify\Mystify.exe",
-            r"C:\Users\a\Downloads\Mystify-0.2.0-Portable.exe",
-            r"C:\Users\a\Downloads\Mystify-0.2.0-Setup.exe",
-            r"C:\Users\a\Downloads\mystify-0.2.0-portable (1).exe",
-            r"D:\Stopify\Stopify.exe",
+            r"C:\Users\a\AppData\Local\Programs\yub4-tify\yub4-tify.exe",
+            r"C:\Users\a\Downloads\yub4-tify-0.2.0-Portable.exe",
+            r"C:\Users\a\Downloads\yub4-tify-0.2.0-Setup.exe",
+            r"C:\Users\a\Downloads\YUB4-TIFY-0.2.0-portable (1).exe",
+            r"D:\yub4-tify\yub4-tify.exe",
         ] {
             assert!(player_file(Path::new(path)), "{path}");
         }
         for path in [
             r"C:\Windows\explorer.exe",
-            r"C:\Program Files\Mystify\chrome.exe",
-            r"C:\tools\mystifying.exe",
-            r"C:\tools\Mystify",
+            r"C:\Program Files\yub4-tify\chrome.exe",
+            r"C:\tools\yub4-tifying.exe",
+            r"C:\tools\yub4-tify",
         ] {
             assert!(!player_file(Path::new(path)), "{path}");
         }

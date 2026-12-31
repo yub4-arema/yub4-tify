@@ -467,7 +467,7 @@ impl Desk {
         let response_x = spectrum_x - 5. - response_w;
         let hint = if tiny { line(308. + top, 30.) } else { sub(b, 0., 0., (response_x - 8.).max(0.), 30.) };
         if remote {
-            if link_text_ex(ui, "eq-connect", hint, tr("Play on Mystify to see the spectrum"), 12.5, Weight::Regular, WHITE).0 {
+            if link_text_ex(ui, "eq-connect", hint, tr("Play on yub4-tify to see the spectrum"), 12.5, Weight::Regular, WHITE).0 {
                 self.connect.refresh();
                 self.v.pane = Pane::Connect;
             }
@@ -514,7 +514,7 @@ impl Desk {
         if manual {
             let a = if narrow { sub(b, 0., 38., w, 32.) } else { sub(b, x + 68., 2., (w - x - 174.).min(320.), 32.) };
             let r = ui.in_rect("eq-trim", a, |ui| {
-                ui.add(Slider::new(&mut value, -18.0..=6.).width(a.width()).scale(0.59).step(0.5).tint(WHITE).track_color(Color::white(0.18)))
+                ui.add(Slider::new(&mut value, -18.0..=6.).width(a.width()).scale(0.59).step(0.5).tint(text_color()).track_color(tone(0.18)))
             });
             ui.ctx.access_label(r.id, tr("Preamp"));
             held |= r.held;
@@ -740,7 +740,7 @@ impl Desk {
             let tint = accent_color().lerp(WHITE, 0.32 + hot * 0.25);
             let mut p = ui.painter();
             p.fill(rect(x - rail * 0.5, mid - EQ_MAX_DB * scale, rail, 2. * EQ_MAX_DB * scale),
-                Corner::Capsule, Color::white(0.08 + 0.09 * hot));
+                Corner::Capsule, tone(0.08 + 0.09 * hot));
             if floor > y {
                 p.gradient(rect(x - rail * 0.5, y, rail, floor - y), Corner::Capsule,
                     tint.fade(dim), accent_color().fade(0.42 * dim), vec2(0., 1.));
@@ -756,7 +756,7 @@ impl Desk {
                 readout(ui, graph, x, PRO_FREQ[i], v);
             }
             if !tight || k % 2 == 0 {
-                center(ui, rect(x - 24., graph.bottom() + 6., 48., 20.), LABELS[i], 12., Weight::Medium, muted_color().lerp(WHITE, hot));
+                center(ui, rect(x - 24., graph.bottom() + 6., 48., 20.), LABELS[i], 12., Weight::Medium, muted_color().lerp(text_color(), hot));
             }
         }
         changed
@@ -1156,9 +1156,9 @@ fn undo_button(ui: &mut Ui, a: Rect, redo: bool) -> bool {
     let (r, hot) = hit(ui, "eq-undo", a, label);
     let scale = (1. - 0.1 * press(ui, &r)) * if redo { -1. } else { 1. };
     let point = |x: f32, y: f32| a.center() + vec2(x * scale, y);
-    let c = muted_color().lerp(WHITE, hot);
+    let c = muted_color().lerp(text_color(), hot);
     let mut p = ui.painter();
-    p.fill(a, Corner::Capsule, Color::white(0.1 * hot));
+    p.fill(a, Corner::Capsule, tone(0.1 * hot));
     for (x, y) in [(-3., -8.), (-3., 0.), (2., -4.)] {
         p.line(point(-7., -4.), point(x, y), 1.9, c);
     }
@@ -1186,7 +1186,7 @@ fn grid(ui: &mut Ui, g: Rect, span: f32) -> f32 {
         let v = i as f32 * span / 2.;
         let y = g.center().y - v * scale;
         let opacity = match i { -2 => 0.24, 0 => 0.17, _ => 0.065 };
-        ui.painter().fill(rect(g.left(), y.round(), g.width(), 1.), 0., Color::white(opacity));
+        ui.painter().fill(rect(g.left(), y.round(), g.width(), 1.), 0., tone(opacity));
         if i % 2 == 0 {
             text(ui, rect(g.left() - 32., y - 10., 32., 20.), &signed(v), 12., Weight::Medium, MUTED);
         }
@@ -1210,7 +1210,7 @@ fn response_plot(ui: &mut Ui, g: Rect, values: &[f32], dim: f32, inspected: &mut
     }
     let point = |i: usize| vec2(g.left() + g.width() * i as f32 / 256., g.center().y - values[i] * scale);
     // Opaque also when off: the round ends of see-through segments would show as beads.
-    let c = Color::hex(0x5a5768).lerp(WHITE, dim);
+    let c = Color::hex(0x5a5768).lerp(text_color(), dim);
     let mut p = ui.painter();
     for i in 1..values.len() {
         p.line(point(i - 1), point(i), 2., c);
@@ -1246,7 +1246,7 @@ fn response_plot(ui: &mut Ui, g: Rect, values: &[f32], dim: f32, inspected: &mut
     if r.hovered || adjusting {
         let v = point(i);
         let dot = Rect::from_center_size(v, Vec2::splat(8.));
-        ui.painter().fill(rect(v.x - 0.5, g.top(), 1., g.height()), 0., Color::white(0.36));
+        ui.painter().fill(rect(v.x - 0.5, g.top(), 1., g.height()), 0., tone(0.36));
         ui.painter().fill(dot, Corner::Capsule, WHITE);
         readout(ui, g, v.x, hz, values[i]);
     } else {
@@ -1572,7 +1572,7 @@ impl Desk {
                     .scale(0.62)
                     .step(0.5)
                     .tint(accent_color())
-                    .track_color(Color::white(0.18)),
+                    .track_color(tone(0.18)),
             )
         });
         ui.ctx.access_label(sr.id, tr("Pitch shift in semitones"));

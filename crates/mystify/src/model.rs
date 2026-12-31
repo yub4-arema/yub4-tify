@@ -451,7 +451,7 @@ pub enum Skin {
     Spotify,
 }
 impl Skin {
-    pub const ALL: [(Self, &'static str); 2] = [(Self::Spotify, "Mystify"), (Self::Glass, "Liquid Glass")];
+    pub const ALL: [(Self, &'static str); 2] = [(Self::Spotify, "yub4-tify"), (Self::Glass, "Liquid Glass")];
 }
 /// How the line that is being sung lights up.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -1242,6 +1242,9 @@ pub struct Extras {
     /// One-time migration so existing installs switch from the legacy tray default to Quit.
     #[serde(default)]
     pub close_behavior_v2: bool,
+    /// One-time switch to the look of [`portfolio`].
+    #[serde(default)]
+    pub portfolio_look: bool,
     /// Local custom background image path inside `data_dir()/covers` (works in both Liquid Glass and Mystify skins).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub custom_background: Option<String>,
@@ -1714,6 +1717,8 @@ pub struct View {
     pub floating: [Rect; 5],
     /// How far the page is scrolled.
     pub page_scroll: f32,
+    /// Where the scene of [`portfolio`] is on Home.
+    pub scene_area: Rect,
     /// Horizontal shelf being dragged, and the momentum after letting go.
     pub strip_drag: Option<StripDrag>,
     pub strip_inertia: Option<StripInertia>,

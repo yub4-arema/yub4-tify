@@ -621,7 +621,7 @@ fn host<'js>(ctx: &Ctx<'js>, out: &Out, storage: &Rc<RefCell<Storage>>, log: &Rc
         if json.len() > MESSAGE {
             return Err(Exception::throw_message(&ctx, "That is too much at once"));
         }
-        let call: Call = serde_json::from_str(&json).map_err(|e| Exception::throw_message(&ctx, &format!("Mystify does not understand this: {e}")))?;
+        let call: Call = serde_json::from_str(&json).map_err(|e| Exception::throw_message(&ctx, &format!("yub4-tify does not understand this: {e}")))?;
         if waiting.fetch_add(1, Relaxed) >= WAITING {
             waiting.fetch_sub(1, Relaxed);
             return Err(Exception::throw_message(&ctx, "Too many calls in a short time"));

@@ -34,8 +34,10 @@ pub enum Part {
     Backdrop,
     /// The side of the window where the library is.
     Library,
+    /// The photo, the frosted card and the thin lines of [`crate::portfolio`].
+    Portfolio,
 }
-pub const PARTS: [(&str, &[&str]); 9] = [
+pub const PARTS: [(&str, &[&str]); 10] = [
     ("--player", &["bottom", "top"]),
     ("--player-frame", &["off", "on"]),
     ("--panel-titles", &["off", "on"]),
@@ -45,6 +47,7 @@ pub const PARTS: [(&str, &[&str]); 9] = [
     ("--player-album", &["off", "on"]),
     ("--backdrop", &["none", "cover", "moving"]),
     ("--library", &["left", "right"]),
+    ("--portfolio", &["off", "on"]),
 ];
 /// Which value of [`PARTS`] is set, for each of them.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -297,6 +300,11 @@ pub fn backdrop() -> bool {
     spotify() && active().parts.get(Part::Backdrop) > 0
 }
 
+/// Whether covers need a blurred copy.
+pub fn blurs() -> bool {
+    !spotify() || backdrop() || active().parts.get(Part::Portfolio) == 1
+}
+
 pub fn set_skin(skin: Skin) {
     if SKIN.replace(skin) != skin {
         set_active(OWN.get())
@@ -348,7 +356,7 @@ pub fn default_css_path() -> PathBuf {
     user_data::data_dir().join("custom.css")
 }
 
-const TEMPLATE_CSS: &str = r#"/* Mystify Custom CSS — changes apply immediately (hot-reload)
+const TEMPLATE_CSS: &str = r#"/* yub4-tify Custom CSS — changes apply immediately (hot-reload)
  *
  * Examples:
  *

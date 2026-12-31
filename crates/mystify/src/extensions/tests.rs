@@ -167,7 +167,7 @@ fn a_web_page_is_missed_in_plain_words() {
                 other => panic!("{other:?}"),
             }
         };
-        assert!(why.contains("Mystify has no web page"), "{why}");
+        assert!(why.contains("yub4-tify has no web page"), "{why}");
     }
 }
 #[test]
@@ -425,10 +425,10 @@ fn js_web_polyfills_work() {
         let aborted = false;
         ac.signal.addEventListener("abort", () => { aborted = true; }, { once: true });
         ac.abort();
-        const b64 = atob(btoa("Mystify!"));
+        const b64 = atob(btoa("yub4-tify!"));
         alert([u.hostname, u.port, u.searchParams.get("y"), u.searchParams.get("z"), clone.d.getTime(), clone.s.has("ok"), aborted, ac.signal.reason.name, b64].join("|"));
     "#);
-    assert_eq!(b.said(), "example.com|8443|hello world|42|1000|true|true|AbortError|Mystify!");
+    assert_eq!(b.said(), "example.com|8443|hello world|42|1000|true|true|AbortError|yub4-tify!");
 }
 
 #[test]

@@ -51,6 +51,7 @@ const PARTS: [(&str, &[&str]); css::PARTS.len()] = [
     ("Album in the player", &["Off", "On"]),
     ("Cover behind the app", &["Off", "On", "Moving"]),
     ("Place of the library", &["Left", "Right"]),
+    ("Frosted card", &["Off", "On"]),
 ];
 
 fn css_color(c: Color) -> String {
@@ -100,7 +101,7 @@ impl Desk {
                 about(ui, a, &theme);
                 self.theme_script(ui);
             }
-            return settings::setting_hint(ui, tr("To make a theme of your own, switch to the Mystify layout."));
+            return settings::setting_hint(ui, tr("To make a theme of your own, switch to the yub4-tify layout."));
         }
         // Community sharing shortcut + Install theme from URL.
         let url_row = row(ui, 36.);
@@ -276,7 +277,7 @@ impl Desk {
         let slot = |n: f32| sub(a, n * (w + 8.), 0., w, 38.);
         if pill(ui, "share-theme", slot(1.), tr("Copy theme"), Some(Icon::Copy), false) {
             ui.ctx.copy_text(theme.source.clone());
-            ui.ctx.toast(Some(Icon::Check), tr("Theme copied. Others paste it into Mystify with Ctrl+V."));
+            ui.ctx.toast(Some(Icon::Check), tr("Theme copied. Others paste it into yub4-tify with Ctrl+V."));
         }
         if pill(ui, "theme-file", slot(0.), tr("Edit code"), Some(Icon::Pencil), true) {
             css::open_file(&folder().join(&theme.file));

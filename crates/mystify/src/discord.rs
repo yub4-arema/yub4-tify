@@ -92,18 +92,18 @@ pub fn build_set_activity_payload(
         None => serde_json::Value::Null,
         Some(a) => {
             let details = clamp_discord_text(&a.title, "Unknown track");
-            let state = clamp_discord_text(&a.artist, "Mystify");
+            let state = clamp_discord_text(&a.artist, "yub4-tify");
             let large_image = if !a.is_local
                 && (a.art_url.starts_with("https://") || a.art_url.starts_with("http://"))
             {
                 a.art_url.as_str()
             } else {
-                "mystify"
+                "yub4-tify"
             };
             let large_text = if a.album.trim().is_empty() {
-                "Mystify".to_owned()
+                "yub4-tify".to_owned()
             } else {
-                clamp_discord_text(&a.album, "Mystify")
+                clamp_discord_text(&a.album, "yub4-tify")
             };
             let mut obj = serde_json::json!({
                 "type": 2,
@@ -447,7 +447,7 @@ mod tests {
             ..spotify.clone()
         };
         let lp = build_set_activity_payload(42, 8, Some(&local), 1_000);
-        assert_eq!(lp["args"]["activity"]["assets"]["large_image"], "mystify");
+        assert_eq!(lp["args"]["activity"]["assets"]["large_image"], "yub4-tify");
         assert!(!lp.to_string().contains("secret"));
 
         let paused = ActivityUpdate { playing: false, ..spotify };

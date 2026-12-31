@@ -1,16 +1,16 @@
-Mystify for Linux. It runs where it is: ./Mystify
+yub4-tify for Linux. It runs where it is: ./yub4-tify
 
 To give it a name and a picture in the launcher, the bar and the tray:
 
-  install -Dm755 Mystify ~/.local/bin/Mystify
-  install -Dm644 mystify.desktop ~/.local/share/applications/mystify.desktop
-  install -Dm644 mystify.png ~/.local/share/icons/hicolor/256x256/apps/mystify.png
+  install -Dm755 yub4-tify ~/.local/bin/yub4-tify
+  install -Dm644 yub4-tify.desktop ~/.local/share/applications/yub4-tify.desktop
+  install -Dm644 yub4-tify.png ~/.local/share/icons/hicolor/256x256/apps/yub4-tify.png
 
-mystify.desktop starts Mystify from your PATH. If ~/.local/bin is not on it,
+yub4-tify.desktop starts yub4-tify from your PATH. If ~/.local/bin is not on it,
 point the launcher at the program where it is instead of the second line:
 
-  sed "s|^Exec=.*|Exec=$PWD/Mystify|" mystify.desktop > ~/.local/share/applications/mystify.desktop
+  sed "s|^Exec=.*|Exec=$PWD/yub4-tify|" yub4-tify.desktop > ~/.local/share/applications/yub4-tify.desktop
 
 To remove it again:
 
-  rm ~/.local/bin/Mystify ~/.local/share/applications/mystify.desktop ~/.local/share/icons/hicolor/256x256/apps/mystify.png
+  rm ~/.local/bin/yub4-tify ~/.local/share/applications/yub4-tify.desktop ~/.local/share/icons/hicolor/256x256/apps/yub4-tify.png

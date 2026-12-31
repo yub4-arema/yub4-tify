@@ -102,23 +102,23 @@ impl Stack {
 
 
 /// Three dots that light up one after the other until the singing goes on.
-fn dots(ui: &mut Ui, at: Vec2, size: f32, part: f32, shown: f32, dim: Color, still: bool) {
+fn dots(ui: &mut Ui, ink: Color, at: Vec2, size: f32, part: f32, shown: f32, dim: Color, still: bool) {
     let r = size * 0.14;
     for k in 0..3 {
         let x = (part * 3. - k as f32).clamp(0., 1.);
         let hop = if still { 0. } else { (x * std::f32::consts::PI).sin() };
         let c = at + vec2((k as f32 - 1.) * size * 0.46, -hop * size * 0.14);
         let r = r * (1. + hop * 0.22) * shown;
-        ui.painter().fill(Rect::from_center_size(c, Vec2::splat(r * 2.)), r, dim.lerp(WHITE, x * x * (3. - 2. * x)).fade(shown))
+        ui.painter().fill(Rect::from_center_size(c, Vec2::splat(r * 2.)), r, dim.lerp(ink, x * x * (3. - 2. * x)).fade(shown))
     }
 }
 
 /// A quiet switch below the lyrics.
-fn chip(ui: &mut Ui, key: &str, a: Rect, label: &str, on: bool) -> bool {
+fn chip(ui: &mut Ui, key: &str, a: Rect, label: &str, on: bool, ink: Color) -> bool {
     let (r, h) = hit(ui, key, a, label);
     let t = ui.ctx.animate_bool(r.id.with("on"), on, Tuning::SNAP).clamp(0., 1.);
-    ui.painter().fill(a, a.height() * 0.5, Color::white(0.08 + 0.07 * h + 0.17 * t));
-    center(ui, a, label, 12., Weight::Semibold, Color::white(0.62 + 0.38 * h.max(t)));
+    ui.painter().fill(a, a.height() * 0.5, ink.fade(0.08 + 0.07 * h + 0.17 * t));
+    center(ui, a, label, 12., Weight::Semibold, ink.fade(0.62 + 0.38 * h.max(t)));
     r.clicked()
 }
 
@@ -410,7 +410,7 @@ impl Desk {
                     let a = row(ui, layout.size.y + 20.);
                     if !ui.clip.intersects(&a) { continue; }
                     let (response, h) = hit(ui, ("match", i), a, &line.words);
-                    ui.painter().fill(a, 8., Color::white(h * 0.11));
+                    ui.painter().fill(a, 8., tone(h * 0.11));
                     if synced {
                         text(ui, sub(a, 8., 0., timestamp, a.height()), &format_ms(line.start_ms), 13., Weight::Medium, MUTED);
                         if response.clicked() { seek = Some(line.start_ms); }
@@ -419,7 +419,7 @@ impl Desk {
                         copy_menu = Some(line.words.clone());
                     }
                     let x = if l.is_rtl { a.right() - layout.size.x - 12. } else { a.left() + timestamp + 12. };
-                    ui.painter().text(vec2(x, a.top() + 10.), &layout, WHITE);
+                    ui.painter().text(vec2(x, a.top() + 10.), &layout, text_color());
                 }
                 if !found { center(ui, b, tr("No matching lines"), 16., Weight::Medium, MUTED); }
             });
@@ -453,7 +453,7 @@ impl Desk {
         None
     }
     /// How the lyrics can be read, where there is a choice.
-    fn verse_foot(&mut self, ui: &mut Ui, a: Rect, l: &lyrics::Lyrics, flat: bool) {
+    fn verse_foot(&mut self, ui: &mut Ui, a: Rect, l: &lyrics::Lyrics, flat: bool, ink: Color) {
         let (furigana, latin) = readings::wanted(l.lines.iter().map(|l| l.words.as_str()));
         let chips = [(furigana, tr("Furigana"), &mut self.extra.no_furigana, false), (latin, tr("Romanization"), &mut self.extra.lyric_latin, true)];
         let chips: Vec<_> = chips.into_iter().filter(|c| c.0).map(|c| (c.1, ui.ctx.measure(c.1, 12., Weight::Semibold).x + 20., c.2, c.3)).collect();
@@ -465,7 +465,7 @@ impl Desk {
         let mut pressed = false;
         for (label, w, flag, on) in chips {
             let w = w - tight * 2.;
-            if chip(ui, label, sub(a, x + 6., a.height() * 0.5 - 12., w, 24.), label, *flag == on) {
+            if chip(ui, label, sub(a, x + 6., a.height() * 0.5 - 12., w, 24.), label, *flag == on, ink) {
                 *flag ^= true;
                 pressed = true
             }
@@ -531,7 +531,10 @@ impl Desk {
         // Left aligned on the color of the cover, and what is sung stays white.
         let flat = big && css::spotify();
         // Black text needs a cover that is bright enough, and the big player is dark at the bottom.
-        let dark = self.v.expanded || self.cover_color(Some((&song.art, song.color))).luma() < 0.36;
+        let dark = self.v.expanded || portfolio::on() || self.cover_color(Some((&song.art, song.color))).luma() < 0.36;
+        // Nothing there is painted in the color of the cover.
+        let on_paper = portfolio::on() && css::light();
+        let ink = if on_paper { text_color() } else { WHITE };
         let size = if flat {
             (width * 0.034).clamp(18., 48.)
         } else if big {
@@ -622,16 +625,18 @@ impl Desk {
                     let distance = ((r.center().y - b.center().y) / b.height()).abs();
                     let shade = |sung: bool, h: f32| {
                         if !synced {
-                            WHITE
+                            ink
+                        } else if on_paper {
+                            ink.fade(if sung { 0.42 } else { 0.55 }).lerp(ink, h)
                         } else if flat {
                             match (sung, dark) {
                                 (true, _) => Color::white(0.7),
                                 (_, true) => Color::white(0.42),
                                 _ => Color::black(0.62),
                             }
-                            .lerp(WHITE, h)
+                            .lerp(ink, h)
                         } else {
-                            tint.fade((0.43 - distance * 0.78).clamp(0.16, 0.43)).lerp(WHITE, h * 0.24)
+                            tint.fade((0.43 - distance * 0.78).clamp(0.16, 0.43)).lerp(ink, h * 0.24)
                         }
                     };
                     // Lines grow from here.
@@ -649,7 +654,7 @@ impl Desk {
                         if lit > 0.02 {
                             let side = if centered { 0. } else if l.is_rtl { -0.6 } else { 0.6 };
                             let part = now.saturating_sub(line.from) as f32 / (line.until - line.from).max(1) as f32;
-                            dots(ui, origin + vec2(side * size, 0.), size, part, lit, shade(false, 0.), self.extra.reduce);
+                            dots(ui, ink, origin + vec2(side * size, 0.), size, part, lit, shade(false, 0.), self.extra.reduce);
                             if on {
                                 wake(if self.extra.reduce { 100 } else { 0 })
                             }
@@ -678,7 +683,7 @@ impl Desk {
                     let sung = !on && (active.is_some_and(|x| n < x) || (synced && now >= line.until));
                     let base_dim = shade(sung, h);
                     let dim = if standalone_bg { base_dim.fade(0.78) } else { base_dim };
-                    let peak = if standalone_bg { WHITE.fade(0.84) } else { WHITE };
+                    let peak = if standalone_bg { ink.fade(0.84) } else { ink };
                     let bright = dim.lerp(peak, if on { 1. } else { lit.max(if flat { 0. } else { h * 0.5 }) });
                     // The last letters settle while the next line begins.
                     if synced && mode != LyricMode::Line && (on || lit > 0.01) {
@@ -711,17 +716,17 @@ impl Desk {
                         }
                     }
                     if let Some(l) = &latin {
-                        ui.painter().text_scaled(vec2(left(l), at.y + base), l, dim.lerp(WHITE, lit).fade(0.72), scale, origin)
+                        ui.painter().text_scaled(vec2(left(l), at.y + base), l, dim.lerp(ink, lit).fade(0.72), scale, origin)
                     }
                     if let Some((tr_y, tr_layout)) = &translation {
-                        ui.painter().text_scaled(vec2(left(tr_layout), at.y + *tr_y), tr_layout, dim.lerp(WHITE, lit).fade(0.76), scale, origin)
+                        ui.painter().text_scaled(vec2(left(tr_layout), at.y + *tr_y), tr_layout, dim.lerp(ink, lit).fade(0.76), scale, origin)
                     }
                     if let (Some((bg_text, bg_window, bg_words)), Some(bg_layout)) = (attached, bg_layout) {
                         let bg_y = at.y + lead_h + bg_gap;
                         let bg_at = vec2(left(&bg_layout), bg_y);
                         let bg_sounding = synced && bg_window.is_some_and(|(s, e)| now >= s && now < e);
                         let bg_dim = base_dim.fade(0.72);
-                        let bg_peak = WHITE.fade(0.84);
+                        let bg_peak = ink.fade(0.84);
                         let bg_lit = if bg_sounding { 1. } else if on { 0.85 } else { lit * 0.6 };
                         let bg_bright = bg_dim.lerp(bg_peak, bg_lit);
                         if synced && mode != LyricMode::Line && !bg_words.is_empty() && (on || lit > 0.01 || bg_sounding) {
@@ -768,7 +773,7 @@ impl Desk {
         }
         let foot = &self.v.collection_tools.lyrics;
         if (furigana || latin) && !foot.open {
-            self.verse_foot(ui, rect(b.left() + 102., b.bottom() + 6., (width - 102.).max(1.), 26.), l, flat)
+            self.verse_foot(ui, rect(b.left() + 102., b.bottom() + 6., (width - 102.).max(1.), 26.), l, flat, ink)
         }
     }
 }
@@ -818,7 +823,7 @@ fn render_lyric_progress() {
             let a = ctx.screen;
             ctx.background().fill(a, 0., Color::hex(0x191927));
             region(ctx, "steps", a, |ui| {
-                let line = lyrics::LyricLine { words: "Mystify".into(), ..Default::default() };
+                let line = lyrics::LyricLine { words: "yub4-tify".into(), ..Default::default() };
                 let words = sung::words(&line, 1000);
                 let layout = ui.layout_text(&line.words, &TextStyle::new(44.).weight(Weight::Bold));
                 for (i, ms) in [0, 250, 500, 2000].into_iter().enumerate() {

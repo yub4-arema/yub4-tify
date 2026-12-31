@@ -46,7 +46,7 @@ impl Desk {
             let name = self.audio.now_playing.as_ref()
                 .filter(|track| track.art.pick_ref(u32::MAX) == art.pick_ref(u32::MAX))
                 .map(mystify_core::downloads::export_file_base)
-                .unwrap_or_else(|| "Mystify Artwork".into());
+                .unwrap_or_else(|| "yub4-tify Artwork".into());
             self.jobs.download_artwork(art, self.download_dir(), name, self.v.offline);
         }
     }

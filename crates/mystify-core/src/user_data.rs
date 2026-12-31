@@ -1,7 +1,7 @@
 //! Local user data that lives outside Spotify's own directories:
 //! an offline/UI cache of Liked Songs and UI/player preferences under
-//! `%LOCALAPPDATA%\mystify` on Windows, `~/Library/Application Support/mystify`
-//! on macOS and `~/.local/share/mystify` on Linux.
+//! `%LOCALAPPDATA%\yub4-tify` on Windows, `~/Library/Application Support/yub4-tify`
+//! on macOS and `~/.local/share/yub4-tify` on Linux.
 //! The authoritative server-side Liked Songs
 //! collection is fetched through `catalog::load_liked_songs_for` and
 //! modified through `actions`.
@@ -11,7 +11,6 @@ use crate::error::SpotifyError;
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::OnceLock;
 
 /// The folder of the app where the system keeps such folders.
@@ -27,62 +26,16 @@ fn system_dir(name: &str) -> PathBuf {
     };
     base.map_or_else(|| PathBuf::from(format!(".{name}")), |b| b.join(name))
 }
-const OLD: &str = "rustify";
-const PREVIOUS: &str = "stopify";
-const NAMES: [&str; 3] = ["mystify", PREVIOUS, OLD];
-static ACTIVE: AtomicUsize = AtomicUsize::new(0);
-
 pub fn data_dir() -> PathBuf {
-    system_dir(NAMES[ACTIVE.load(Ordering::Relaxed)])
+    system_dir("yub4-tify")
 }
 
-/// Prefer the newest profile. Never combine profiles or overwrite an existing one.
-pub fn adopt_old_folder() {
-    let new = system_dir(NAMES[0]);
-    for (index, name) in NAMES.iter().enumerate().skip(1) {
-        if new.exists() {
-            break;
-        }
-        if !adopt(&system_dir(name), &new) {
-            ACTIVE.store(index, Ordering::Relaxed);
-            return;
-        }
-    }
-    ACTIVE.store(0, Ordering::Relaxed);
-}
 /// Logs that earlier versions wrote and nobody reads.
 pub fn remove_old_logs() {
     for name in ["connect.log", "last-playback-error.txt", "startup-error.log"] {
         let _ = fs::remove_file(data_dir().join(name));
     }
 }
-/// Returns whether `new` is the folder to use. The old one stays in use while a program has it open.
-fn adopt(old: &Path, new: &Path) -> bool {
-    if new.exists() || !["session.json", "interface.json", "prefs.json"].iter().any(|f| old.join(f).is_file()) {
-        return true;
-    }
-    if fs::rename(old, new).is_err() {
-        return false;
-    }
-    // Covers of local files are remembered by their full path.
-    let written = |p: &Path| serde_json::to_string(&p.to_string_lossy()).unwrap_or_default().trim_matches('"').to_owned();
-    let (from, to) = (written(old), written(new));
-    for file in ["local_files.json", "interface.json", "downloads.json"] {
-        let path = new.join(file);
-        let Ok(text) = fs::read_to_string(&path) else { continue };
-        let fixed = text
-            .replace(&format!("{OLD}-cover:"), "mystify-cover:")
-            .replace(&format!("{PREVIOUS}-cover:"), "mystify-cover:")
-            .replace(&format!("{PREVIOUS}:section:"), "mystify:section:")
-            .replace(&format!("{PREVIOUS}:files"), "mystify:files")
-            .replace(&from, &to);
-        if fixed != text {
-            crate::util::replace_file(&path, fixed);
-        }
-    }
-    true
-}
-
 /// Persistent 40-char hex device id shared by client-token and Connect.
 pub fn stable_device_id() -> String {
     static ID: OnceLock<String> = OnceLock::new();
@@ -241,36 +194,6 @@ pub fn save_preferences(prefs: &Preferences) {
 mod tests {
     use super::*;
 
-    #[test]
-    fn the_old_folder_moves_once_with_all_it_has() {
-        for name in [PREVIOUS, OLD] {
-            verify_move(name);
-        }
-    }
-
-    fn verify_move(name: &str) {
-        let base = std::env::temp_dir().join(format!("mystify-adopt-{}", std::process::id()));
-        let _ = fs::remove_dir_all(&base);
-        let (old, new) = (base.join(name), base.join("mystify"));
-        assert!(adopt(&old, &new) && !new.exists(), "nothing to take over");
-        fs::create_dir_all(old.join("cache/audio")).unwrap();
-        assert!(adopt(&old, &new) && !new.exists(), "a folder of somebody else stays");
-        fs::write(old.join("session.json"), "login").unwrap();
-        fs::write(old.join("cache/audio/a.ogg"), "song").unwrap();
-        let cover = serde_json::json!({ "cover": format!("{name}-cover:{}", old.join("covers").join("a.jpg").display()) });
-        fs::write(old.join("local_files.json"), cover.to_string()).unwrap();
-        assert!(adopt(&old, &new) && !old.exists());
-        assert_eq!(fs::read_to_string(new.join("session.json")).unwrap(), "login");
-        assert_eq!(fs::read_to_string(new.join("cache/audio/a.ogg")).unwrap(), "song");
-        let cover: serde_json::Value = serde_json::from_slice(&fs::read(new.join("local_files.json")).unwrap()).unwrap();
-        assert_eq!(cover["cover"], format!("mystify-cover:{}", new.join("covers").join("a.jpg").display()));
-        // A later one is not touched, and does not replace anything.
-        fs::create_dir_all(&old).unwrap();
-        fs::write(old.join("session.json"), "other").unwrap();
-        assert!(adopt(&old, &new) && old.exists());
-        assert_eq!(fs::read_to_string(new.join("session.json")).unwrap(), "login");
-        fs::remove_dir_all(base).unwrap();
-    }
     use crate::catalog::Track;
 
     #[test]

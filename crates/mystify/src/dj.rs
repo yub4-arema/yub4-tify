@@ -815,6 +815,7 @@ impl Desk {
         let speaks = self.audio.now_playing.as_ref().is_some_and(|t| t.narration.is_some());
         let over = ctx.input.pointer.is_some_and(|p| home.contains(p));
         let lit = ctx.animate_bool(id.with("lit"), self.dj.open || speaks || over, Tuning::SMOOTH).clamp(0., 1.).max(t);
+        let lit = if portfolio::on() { t } else { lit };
         let tint = Color::hex(0x095bb5).fade(0.88 * lit);
         let flat = ctx.theme.flat.is_some();
         let panel_fade = smoothstep(0.0, 0.24, t);
@@ -902,7 +903,7 @@ impl Desk {
             let caption = sub(row, 114. - width, 0., width, 36.);
             let font = if width < 110. { 14. } else { 15. };
             let layout = fitted_label(&mut ui, caption, label, TextStyle::new(font).weight(Weight::Medium));
-            ui.painter().text(vec2(caption.left(), (caption.center().y - layout.size.y / 2.).round()), &layout, WHITE);
+            ui.painter().text(vec2(caption.left(), (caption.center().y - layout.size.y / 2.).round()), &layout, text_color());
             let clicked = hit(&mut ui, "auto-label", caption, label).0.clicked();
             if clicked {
                 self.extra.skip_dj_speech = !self.extra.skip_dj_speech;
@@ -971,15 +972,20 @@ impl Desk {
         );
         if !offline && hov > 0.002 {
             ui.painter()
-                .fill(visual, Corner::Capsule, Color::white(0.09 * hov));
+                .fill(visual, Corner::Capsule, tone(0.09 * hov));
         }
-        mark::logo(
-            &mut ui,
-            visual.center(),
-            visual.width() - 2.,
-            if offline { 0. } else { motion },
-            if offline { 0. } else { level },
-        );
+        if portfolio::on() {
+            // As quiet as the buttons next to it.
+            ui.painter().icon(visual.center(), visual.width() * 0.6, Icon::Mic, muted_color().lerp(text_color(), hov).lerp(Color::WHITE, t));
+        } else {
+            mark::logo(
+                &mut ui,
+                visual.center(),
+                visual.width() - 2.,
+                if offline { 0. } else { motion },
+                if offline { 0. } else { level },
+            )
+        }
         ui.opacity = 1.;
         if r.hovered && !self.dj.open {
             tooltip(ui.ctx, r.id, home, label);
@@ -1091,7 +1097,7 @@ impl Desk {
         ui.painter().fill(
             first.shrink(d * 2.),
             16.,
-            Color::white(0.135 + hover * 0.09),
+            tone(0.135 + hover * 0.09),
         );
         let compact = a.height() < 60.;
         if !compact {
@@ -1128,9 +1134,9 @@ impl Desk {
             true,
             Tuning::SMOOTH,
         );
-        ui.painter().fill(card, 16., Color::white(0.035 + h * 0.08));
+        ui.painter().fill(card, 16., tone(0.035 + h * 0.08));
         ui.painter()
-            .stroke(card, 16., 1., Color::white(0.24 + h * 0.16));
+            .stroke(card, 16., 1., tone(0.24 + h * 0.16));
         let inset = if card.width() < 160. { 10. } else { 14. };
         let content = sub(card, inset, 5., card.width() - inset * 2., card.height() - 10.);
         let style = TextStyle::new(if compact { 13. } else { 15. }).weight(Weight::Medium);
@@ -1182,9 +1188,9 @@ impl Desk {
         let d = press(ui, &r);
         let b = button.expand((h - 2. * d) * t);
         if busy {
-            ui.painter().fill(b, Corner::Capsule, Color::white(0.15));
+            ui.painter().fill(b, Corner::Capsule, tone(0.15));
             ui.painter()
-                .stroke(b, Corner::Capsule, 1., Color::white(0.16));
+                .stroke(b, Corner::Capsule, 1., tone(0.16));
             let c = b.center();
             let spin = if ui.ctx.theme.reduce_motion {
                 0.
@@ -1192,17 +1198,17 @@ impl Desk {
                 ((ui.ctx.time * 1.65) % 1.) as f32 * TAU
             };
             ui.painter()
-                .arc(c, 9.5, 2.4, 0., TAU, Color::white(0.16), Color::white(0.16));
+                .arc(c, 9.5, 2.4, 0., TAU, tone(0.16), tone(0.16));
             ui.painter()
                 .arc(c, 9.5, 2.4, spin, 1.85, MINT, Color::hex(0xc1e7ff));
         } else {
             ui.painter()
-                .fill(b, Corner::Capsule, Color::white(0.18).lerp(MINT, t));
+                .fill(b, Corner::Capsule, tone(0.18).lerp(MINT, t));
             ui.painter().icon(
                 b.center(),
                 21. + h * t,
                 Icon::ArrowUp,
-                Color::white(0.65).lerp(DEEP, t),
+                tone(0.65).lerp(DEEP, t),
             );
         }
         if ready && (enter || r.clicked()) {
@@ -1325,7 +1331,7 @@ fn draw_line(ui: &mut Ui, a: Rect, s: &str, alpha: f32, dy: f32) {
     let old_clip = ui.clip;
     ui.clip = ui.clip.intersect(a);
     let y = (a.center().y - layout.size.y * 0.5 + dy).round();
-    ui.painter().text(vec2((a.left() + 3.).round(), y), &layout, WHITE);
+    ui.painter().text(vec2((a.left() + 3.).round(), y), &layout, text_color());
     ui.clip = old_clip;
     ui.opacity = base;
 }

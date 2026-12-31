@@ -1,4 +1,4 @@
-// Official TypeScript definitions for Mystify extensions and scripted themes.
+// Official TypeScript definitions for yub4-tify extensions and scripted themes.
 // Place `/// <reference path="./mystify.d.ts" />` at the top of your extension or theme script
 // for full IDE autocomplete.
 //

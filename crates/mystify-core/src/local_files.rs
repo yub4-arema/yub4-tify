@@ -922,7 +922,7 @@ mod tests {
             let uri = make_uri("My Artist", "Alb", "Short Intro", dur);
             let parsed = parse_local_uri(&uri).unwrap();
             assert_eq!(parsed.duration_raw, dur);
-            assert_eq!(parsed.duration_ms, dur, "short Mystify URI {uri} must stay in ms");
+            assert_eq!(parsed.duration_ms, dur, "short yub4-tify URI {uri} must stay in ms");
         }
 
         assert_eq!(

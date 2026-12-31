@@ -22,12 +22,11 @@ jobs:
           script: |
             const TRUSTED_ASSOCIATIONS = new Set(['OWNER', 'MEMBER', 'COLLABORATOR']);
             const TRUSTED_USERS = new Set([
-              'angelydapeely56',
-              'livasky',
+              'yub4-arema',
               'dependabot[bot]',
               'github-actions[bot]',
             ]);
-            const NOTICE_MARKER = '<!-- mystify-antispam-notice -->';
+            const NOTICE_MARKER = '<!-- yub4-tify-antispam-notice -->';
 
             const eventName = context.eventName;
             let author = '';
@@ -189,7 +188,7 @@ jobs:
                     '> [!CAUTION]',
                     '> **Malware-bot comment removed:** A reply containing a suspected malicious command was automatically deleted from this thread.',
                     '>',
-                    '> If you received an email notification with a PowerShell command or external download link, **do not run it** — it was posted by an automated spam bot, **not** the Mystify developers. Mystify never asks users to run PowerShell scripts or one-line fixes. Only trust replies and releases from [@Angelydapeely56](https://github.com/Angelydapeely56) and [@Livasky](https://github.com/Livasky).',
+                    '> If you received an email notification with a PowerShell command or external download link, **do not run it** — it was posted by an automated spam bot, **not** the yub4-tify developers. yub4-tify never asks users to run PowerShell scripts or one-line fixes. Only trust replies and releases from [yub4-arema](https://github.com/yub4-arema).',
                   ].join('\n'),
                 });
                 core.info(`Posted anti-spam warning notice on #${issueNumber}.`);
@@ -201,7 +200,7 @@ jobs:
                 repo,
                 issue_number: issueNumber,
                 title: '[Removed: suspected spam / malware]',
-                body: 'This issue was automatically closed and its contents were removed by the repository anti-spam filter. Mystify does not use PowerShell installers or one-line setup scripts. If this was a false positive, please open a new issue without shell download/execution commands.',
+                body: 'This issue was automatically closed and its contents were removed by the repository anti-spam filter. yub4-tify does not use PowerShell installers or one-line setup scripts. If this was a false positive, please open a new issue without shell download/execution commands.',
                 state: 'closed',
                 state_reason: 'not_planned',
               });

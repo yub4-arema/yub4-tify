@@ -1042,9 +1042,9 @@ impl Desk {
             }
             let words: Vec<f32> = choices.iter().map(|(_, label, _)| ui.ctx.measure(label, size, Weight::Semibold).x).collect();
             let spare = (a.width() + 4. - words.iter().map(|w| w + 4.).sum::<f32>()) / words.len().max(1) as f32;
-            let pad = if spare < 14. { 22. } else { spare.min(28.) };
+            let pad = if portfolio::on() { 14. } else if spare < 14. { 22. } else { spare.min(28.) };
             let widths: Vec<f32> = words.iter().map(|w| w + pad).collect();
-            let at = flow(&widths, 4., a.width());
+            let at = flow(&widths, 4., a.width() + if portfolio::on() { pad } else { 0. });
             for (n, (tag, label, on)) in choices.into_iter().enumerate() {
                 if chip(ui, ("kind-sub", tag), sub(a, at[n].0, at[n].1 as f32 * 32., widths[n], 28.), label, size, on) {
                     match tag {
@@ -1076,9 +1076,9 @@ impl Desk {
         }
         let words: Vec<f32> = choices.iter().map(|(_, label, _)| ui.ctx.measure(label, size, Weight::Semibold).x).collect();
         let spare = (a.width() + 4. - words.iter().map(|w| w + 4.).sum::<f32>()) / words.len().max(1) as f32;
-        let pad = if spare < 14. { 22. } else { spare.min(28.) };
+        let pad = if portfolio::on() { 14. } else if spare < 14. { 22. } else { spare.min(28.) };
         let widths: Vec<f32> = words.iter().map(|w| w + pad).collect();
-        let at = flow(&widths, 4., a.width());
+        let at = flow(&widths, 4., a.width() + if portfolio::on() { pad } else { 0. });
         for (n, (kind, label, on)) in choices.into_iter().enumerate() {
             let chip_id = match kind {
                 Some(i) => ("kind", i),
@@ -1253,7 +1253,12 @@ impl Desk {
         } else if dragging_songs {
             ui.painter().fill(c, radius, accent_color().fade(0.08).lerp(tone(0.14), t));
         } else {
-            ui.painter().fill(c, radius, tone(0.14 * t + 0.07 * h * (1. - t)));
+            if portfolio::on() {
+                ui.painter().fill(c, 0., tone(0.05 * h.max(t)));
+                ui.painter().fill(sub(c, 0., 0., 3., c.height()), 0., accent_color().fade(t));
+            } else {
+                ui.painter().fill(c, radius, tone(0.14 * t + 0.07 * h * (1. - t)))
+            }
         }
         if drop_over_lib && !into_folder {
             let after = ui.ctx.input.pointer.is_some_and(|p| p.y >= c.center().y);
@@ -1796,7 +1801,7 @@ impl Desk {
         };
         let room = (a.width() - 340.).max(110.);
         let l = clamp(ui, &label, 13.5, Weight::Semibold, room, 1);
-        ui.painter().text(vec2(a.left() + 14., a.center().y - l.size.y * 0.5), &l, WHITE);
+        ui.painter().text(vec2(a.left() + 14., a.center().y - l.size.y * 0.5), &l, text_color());
         let can = !tracks.is_empty();
         let mut x = a.right() - 8.;
         let cancel_w = 32.;
@@ -2667,8 +2672,8 @@ impl Desk {
                     let sh = row(ui, 30.);
                     text(ui, sub(sh, 0., 0., sh.width() - 90., 28.), tr("Albums"), 18., Weight::Bold, WHITE);
                     if filtered_albums.len() > 10 {
-                        let all_w = (ui.ctx.measure(tr("Show all"), 13., Weight::Semibold).x + 12.).max(64.);
-                        if link_text_ex(ui, (id_ns, "all-albums"), sub(sh, sh.width() - all_w, 4., all_w, 24.), tr("Show all"), 13., Weight::Semibold, MUTED).0 {
+                        let all_w = (ui.ctx.measure(&show_all(), 13., Weight::Semibold).x + 12.).max(64.);
+                        if link_text_ex(ui, (id_ns, "all-albums"), sub(sh, sh.width() - all_w, 4., all_w, 24.), &show_all(), 13., Weight::Semibold, MUTED).0 {
                             if is_cloud { self.v.cloud_local_tab = LocalMusicTab::Albums; } else { self.v.local_tab = LocalMusicTab::Albums; }
                         }
                     }
@@ -2707,8 +2712,8 @@ impl Desk {
                     let sh = row(ui, 30.);
                     text(ui, sub(sh, 0., 0., sh.width() - 90., 28.), tr("Artists"), 18., Weight::Bold, WHITE);
                     if filtered_artists.len() > 10 {
-                        let all_w = (ui.ctx.measure(tr("Show all"), 13., Weight::Semibold).x + 12.).max(64.);
-                        if link_text_ex(ui, (id_ns, "all-artists"), sub(sh, sh.width() - all_w, 4., all_w, 24.), tr("Show all"), 13., Weight::Semibold, MUTED).0 {
+                        let all_w = (ui.ctx.measure(&show_all(), 13., Weight::Semibold).x + 12.).max(64.);
+                        if link_text_ex(ui, (id_ns, "all-artists"), sub(sh, sh.width() - all_w, 4., all_w, 24.), &show_all(), 13., Weight::Semibold, MUTED).0 {
                             if is_cloud { self.v.cloud_local_tab = LocalMusicTab::Artists; } else { self.v.local_tab = LocalMusicTab::Artists; }
                         }
                     }
@@ -2747,8 +2752,8 @@ impl Desk {
                 let sh = row(ui, 30.);
                 text(ui, sub(sh, 0., 0., sh.width() - 90., 28.), tr("Songs"), 18., Weight::Bold, WHITE);
                 if ts.len() > 25 {
-                    let all_w = (ui.ctx.measure(tr("Show all"), 13., Weight::Semibold).x + 12.).max(64.);
-                    if link_text_ex(ui, (id_ns, "all-songs"), sub(sh, sh.width() - all_w, 4., all_w, 24.), tr("Show all"), 13., Weight::Semibold, MUTED).0 {
+                    let all_w = (ui.ctx.measure(&show_all(), 13., Weight::Semibold).x + 12.).max(64.);
+                    if link_text_ex(ui, (id_ns, "all-songs"), sub(sh, sh.width() - all_w, 4., all_w, 24.), &show_all(), 13., Weight::Semibold, MUTED).0 {
                         if is_cloud { self.v.cloud_local_tab = LocalMusicTab::Songs; } else { self.v.local_tab = LocalMusicTab::Songs; }
                     }
                 }
@@ -2885,11 +2890,16 @@ impl Desk {
         let border = theme.surface_border.unwrap_or_else(|| tone(0.07));
         let fg = theme.text.unwrap_or(WHITE);
         let radius = theme.card_radius.unwrap_or(12.);
-        p.fill(a, radius, bg.fade(theme.surface_opacity.unwrap_or(1.0)));
-        p.stroke(a, radius, 1., border);
-        p.text(vec2(a.left() + 15., (a.center().y - l.size.y * 0.5).round()), &l, fg);
+        let own = portfolio::on();
+        if own {
+            p.fill(rect(a.left(), a.bottom() + 3., w, 1.), 0., tone(0.12))
+        } else {
+            p.fill(a, radius, bg.fade(theme.surface_opacity.unwrap_or(1.0)));
+            p.stroke(a, radius, 1., border)
+        }
+        p.text(vec2(a.left() + if own { 0. } else { 15. }, (a.center().y - l.size.y * 0.5).round()), &l, fg);
         self.v.settings_find.mark(ui, a, label);
-        sub(a, w - size - 14., (a.height() * 0.5 - 17.).round(), size, 34.)
+        sub(a, w - size - if own { 0. } else { 14. }, (a.height() * 0.5 - 17.).round(), size, 34.)
     }
     pub fn setting_switch(&self, ui: &mut Ui, label: &str, value: bool) -> bool {
         self.keyed_switch(ui, label, label, value)
@@ -2897,7 +2907,7 @@ impl Desk {
     /// For labels that are not unique.
     pub fn keyed_switch(&self, ui: &mut Ui, key: &str, label: &str, mut value: bool) -> bool {
         let a = self.setting_with(ui, label, 52.);
-        let r = ui.in_rect(key, sub(a, 0., 3., 52., 32.), |ui| ui.add(Toggle::new(&mut value).scale(0.86).tint(accent_color())));
+        let r = ui.in_rect(key, sub(a, if portfolio::on() { 14. } else { 0. }, 3., 52., 32.), |ui| ui.add(Toggle::new(&mut value).scale(0.86).tint(accent_color())));
         ui.ctx.access_label(r.id, label);
         r.changed()
     }

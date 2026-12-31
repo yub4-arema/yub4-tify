@@ -1,10 +1,10 @@
 # Extension Developer Guide
 
-An extension in Mystify is a single JavaScript (`.js`) file running inside an isolated QuickJS sandbox. Extensions work with the downloaded Mystify app — no Rust toolchain or build step required.
+An extension in yub4-tify is a single JavaScript (`.js`) file running inside an isolated QuickJS sandbox. Extensions work with the downloaded yub4-tify app — no Rust toolchain or build step required.
 
 ## Quick start
 
-1. Open **Settings → Extensions** in Mystify and click **Open folder** (this opens `<data_dir>/extensions`).
+1. Open **Settings → Extensions** in yub4-tify and click **Open folder** (this opens `<data_dir>/extensions`).
 2. Create `hello.js`:
 
    ```js
@@ -24,10 +24,10 @@ An extension in Mystify is a single JavaScript (`.js`) file running inside an is
    });
    ```
 
-3. Open **Extensions** in Mystify, find **Hello**, and toggle it on.
-4. Skip to another track — Mystify displays the notification.
+3. Open **Extensions** in yub4-tify, find **Hello**, and toggle it on.
+4. Skip to another track — yub4-tify displays the notification.
 
-Saving the `.js` file automatically restarts the extension with your updated code. You can also drag and drop any `.js` file onto the Mystify window or use **Add extension…** to install it.
+Saving the `.js` file automatically restarts the extension with your updated code. You can also drag and drop any `.js` file onto the yub4-tify window or use **Add extension…** to install it.
 
 ## Header metadata
 
@@ -64,7 +64,7 @@ Combine multiple permissions on one line:
 // @permission library, playlists, network
 ```
 
-If you omit `@permission`, Mystify infers permissions from your source code. Explicit declarations are best because users review requested permissions before enabling an extension. If you add a new permission while developing, toggle the extension off and back on to grant it.
+If you omit `@permission`, yub4-tify infers permissions from your source code. Explicit declarations are best because users review requested permissions before enabling an extension. If you add a new permission while developing, toggle the extension off and back on to grant it.
 
 ### Sandbox boundaries
 
@@ -75,7 +75,7 @@ If you omit `@permission`, Mystify infers permissions from your source code. Exp
 
 ## Complete API reference
 
-`Mystify` and `Spicetify` point to the same API object. Items marked **`Mystify`-only** are native Mystify extensions beyond Spicetify compatibility.
+`Mystify` and `Spicetify` point to the same API object. Items marked **`Mystify`-only** are native yub4-tify extensions beyond Spicetify compatibility.
 
 ### 1. Player & playback (`Mystify.Player`)
 
@@ -104,7 +104,7 @@ If you omit `@permission`, Mystify infers permissions from your source code. Exp
 
 ### 3. Native extension settings (`Mystify.settings`, `Mystify`-only)
 
-Define structured settings that Mystify renders natively on your extension's detail page and persists automatically:
+Define structured settings that yub4-tify renders natively on your extension's detail page and persists automatically:
 
 ```js
 Mystify.settings.define([
@@ -136,7 +136,7 @@ Available methods: `define(fields)`, `get(id)`, `getAll()`, `set(id, value)`, `s
 | --- | --- |
 | `Mystify.showNotification(text, isError)` | Show a toast message (`isError = true` styles it as a warning). |
 | `Mystify.ui.showModal(opts)` *(`Mystify`-only)* / `PopupModal.display(opts)` / `PopupModal.hide()` | Open a native dialog with `title`, `text` or `content`, optional `sections: [{ heading, text, items }]`, optional `progress` (`0..1`), and `buttons: [{ id, label, primary, danger, onClick }]`. |
-| `new Mystify.Topbar.Button(label, icon, onClick, disabled)` | Adds a button to the player menu (and the top bar in the Mystify layout). |
+| `new Mystify.Topbar.Button(label, icon, onClick, disabled)` | Adds a button to the player menu (and the top bar in the yub4-tify layout). |
 | `new Mystify.Playbar.Button(label, icon, onClick, disabled, active)` | Adds a toggleable button to the player menu. |
 | `new Mystify.Menu.Item(name, checked, onClick, icon).register()` | Adds a checkable menu entry with `.setState(checked)` and `.setName(name)`. |
 | `new Mystify.ContextMenu.Item(name, onClick, shouldAdd, icon).register()` | Adds an item to track, album, artist, and playlist right-click menus (`onClick(uris)`, `shouldAdd(uris) -> boolean`). |
@@ -187,11 +187,11 @@ Color helpers: `theme.readable(color, bg, minContrast)`, `theme.shade(color, lig
 
 ## Spicetify compatibility
 
-Because `Spicetify` aliases `Mystify`, many Spicetify extensions that work with playback, queues, playlists, Liked Songs, context menus, or keyboard shortcuts run with minimal or zero changes. Extensions that rely on browser DOM (`document`, `window`, HTML injection, React/webpack internals) will not run because Mystify renders natively on the GPU — port those UI pieces to `Mystify.settings`, `Mystify.ui.showModal`, and `Mystify.theme`.
+Because `Spicetify` aliases `Mystify`, many Spicetify extensions that work with playback, queues, playlists, Liked Songs, context menus, or keyboard shortcuts run with minimal or zero changes. Extensions that rely on browser DOM (`document`, `window`, HTML injection, React/webpack internals) will not run because yub4-tify renders natively on the GPU — port those UI pieces to `Mystify.settings`, `Mystify.ui.showModal`, and `Mystify.theme`.
 
 ## Complete example extensions
 
-Download any of these, drop the file onto Mystify, and enable it:
+Download any of these, drop the file onto yub4-tify, and enable it:
 
 | Example | Demonstrates |
 | --- | --- |
@@ -211,4 +211,4 @@ Download any of these, drop the file onto Mystify, and enable it:
 
 ## Sharing your extension
 
-Publish your `.js` file in a GitHub repository or Gist with `@name`, `@description`, `@version`, `@author`, and `@homepage` filled in so users can drop it straight onto Mystify.
+Publish your `.js` file in a GitHub repository or Gist with `@name`, `@description`, `@version`, `@author`, and `@homepage` filled in so users can drop it straight onto yub4-tify.

@@ -781,7 +781,8 @@ impl Jobs {
     /// `full` keeps up to 1920 pixels instead of [`COVER_PX`].
     pub fn image(&self, url: String, avatar: bool, full: bool) {
         let j = self.clone();
-        let flat = css::spotify() && !css::backdrop();
+        let flat = !css::blurs();
+        let lift = !portfolio::on();
         tokio::spawn(async move {
             let decode = move |data: Vec<u8>, store_url: Option<&str>| {
                 let img = image::load_from_memory(&data).ok()?;
@@ -793,7 +794,7 @@ impl Jobs {
                     let avg = small.thumbnail_exact(1, 1).to_rgb8().get_pixel(0, 0).0;
                     let mut backdrop = small.blur(2.0).to_rgba8().into_raw();
                     // Lift dark covers and preserve the original hue under the contrast scrim.
-                    for px in backdrop.chunks_exact_mut(4) {
+                    for px in backdrop.chunks_exact_mut(4).filter(|_| lift) {
                         let l = (px[0] as f32 + px[1] as f32 + px[2] as f32) / 3.;
                         for c in &mut px[..3] {
                             *c = (l * 1.12 + (*c as f32 - l) * 1.62).clamp(0., 255.) as u8
@@ -1545,7 +1546,7 @@ impl Jobs {
                         && parsed.wallpaper.is_none()
                         && parsed.schemes.is_empty()
                     {
-                        return Err("That file does not look like a Mystify theme.".into());
+                        return Err("That file does not look like a yub4-tify theme.".into());
                     }
                     extensions::write_downloaded_file(
                         &url,

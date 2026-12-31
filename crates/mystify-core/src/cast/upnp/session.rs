@@ -494,8 +494,8 @@ mod tests {
         fs::write(&path, encode_wav_16bit(sr, 2, &pcm)).unwrap();
         let track = Track {
             uri: "mystify:test:tone".into(),
-            title: "Mystify Sonos Test".into(),
-            artist_names: "Mystify Desktop".into(),
+            title: "yub4-tify Sonos Test".into(),
+            artist_names: "yub4-tify Desktop".into(),
             album: Some(crate::catalog::AlbumRef { name: "Cast Verification".into(), ..Default::default() }),
             duration_ms: 5_000,
             ..Default::default()

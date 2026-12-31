@@ -234,7 +234,7 @@ impl Card {
         let previous = button(mtm, &view, place(-1.), "backward.fill", tr("Previous track"));
         let toggle = button(mtm, &view, place(0.), "play.fill", tr("Play"));
         let next = button(mtm, &view, place(1.), "forward.fill", tr("Next track"));
-        let show = button(mtm, &view, place(2.), "macwindow", tr("Show Mystify"));
+        let show = button(mtm, &view, place(2.), "macwindow", tr("Show yub4-tify"));
         for (b, c) in [(&like, C::Like), (&previous, C::Previous), (&toggle, C::Toggle), (&next, C::Next)] {
             menubar::connect(mtm, b, c)
         }

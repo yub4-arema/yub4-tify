@@ -22,6 +22,10 @@ pub fn muted_color() -> Color {
 pub fn faint_color() -> Color {
     css::active().faint.unwrap_or(FAINT)
 }
+/// The heart, and what removes something.
+pub fn danger_color() -> Color {
+    if portfolio::on() { accent_color() } else if css::light() { Color::hex(0xc0224f) } else { PINK }
+}
 pub fn ink_color() -> Color {
     css::active().ink.unwrap_or(INK)
 }
@@ -123,7 +127,21 @@ pub fn welcome_panel(id: impl Hash, screen: Rect, t: f32, offset: f32) -> Panel 
         screen.center() + vec2(0., offset + 15. * (1. - t)),
         vec2(534., 422.),
     );
-    Panel::new(id, area).corner(36.).padding(29.).presence(t)
+    let panel = Panel::new(id, area).corner(36.).padding(29.).presence(t);
+    if portfolio::on() {
+        // The card is painted by `welcome_card`.
+        return panel.material(Material { tint: None, shadow: 0., glass_tint_response: 0., ..Material::REGULAR });
+    }
+    panel
+}
+
+/// The frosted card of [`portfolio`] around what a [`welcome_panel`] shows.
+pub fn welcome_card(ui: &mut Ui) {
+    if portfolio::on() {
+        let scene = portfolio::scene(ui.ctx);
+        let (screen, a) = (ui.ctx.screen, ui.available().expand(29.));
+        portfolio::card(&mut ui.painter(), scene, screen, a)
+    }
 }
 
 /// The picture of the app, kept for the next frames.
@@ -140,6 +158,11 @@ fn logo(ctx: &mut Context) -> ImageId {
 pub fn welcome_header(ui: &mut Ui, title: &str, subtitle: &str, t: f32, busy: bool) {
     let a = ui.available();
     let w = a.width();
+    if portfolio::on() {
+        center(ui, sub(a, 0., 22., w, 48.), title, 36., Weight::Bold, WHITE);
+        center(ui, sub(a, 0., 80., w, 24.), subtitle, 14., Weight::Regular, MUTED);
+        return;
+    }
     let area = sub(a, 0., 0., w, 58.);
     let time = (ui.ctx.time % 3600.) as f32;
     let moving = !ui.ctx.theme.reduce_motion;
@@ -368,7 +391,7 @@ pub fn artist_links(
 /// Mint-green verified seal with a transparent check cutout (matches the badge asset).
 pub fn verified_badge(ui: &mut Ui, center: Vec2, size: f32) {
     let mut p = ui.painter();
-    p.icon(center, size, Icon::VerifiedBadge, Color::hex(0xc5f0c9));
+    p.icon(center, size, Icon::VerifiedBadge, if portfolio::on() { accent_color() } else { Color::hex(0xc5f0c9) });
 }
 
 pub const EXPLICIT_BADGE_ADVANCE: f32 = 17.;
@@ -659,6 +682,9 @@ fn button_corner() -> Corner {
 pub fn surface(ui: &mut Ui, a: Rect, r: f32, t: f32) {
     let theme = css::active();
     let r = theme.card_radius.unwrap_or(r);
+    if portfolio::on() {
+        return ui.painter().stroke(a, r, 1., text_color().fade(0.16));
+    }
     let op = theme.surface_opacity.unwrap_or(1.0);
     let top = theme
         .surface_bg
@@ -736,7 +762,7 @@ pub fn icon_hover(ui: &mut Ui, key: impl Hash, a: Rect, i: Icon, label: &str, on
     if let Some(c) = theme.icon_color {
         muted = c;
     }
-    let c = if i == Icon::Heart { PINK } else { acc };
+    let c = if i == Icon::Heart { danger_color() } else { acc };
     let mode = matches!(
         i,
         Icon::Shuffle
@@ -821,7 +847,9 @@ pub fn play_in(ui: &mut Ui, key: impl Hash, a: Rect, on: bool, loading: bool, pl
         .fade(op);
     let (top, bottom, fg) = if plain && css::spotify() { (text_color(), text_color(), ink_color()) } else { (top, bottom, fg) };
     let mut p = ui.painter();
-    p.shadow(b, Corner::Capsule, 12., Color::black(0.28 * op));
+    if !portfolio::on() {
+        p.shadow(b, Corner::Capsule, 12., Color::black(0.28 * op));
+    }
     p.gradient(b, Corner::Capsule, top, bottom, vec2(0.25, 1.));
     if !loading {
         for (i, k) in [(Icon::Pause, t), (Icon::Play, 1. - t)] {
@@ -851,6 +879,16 @@ pub fn pill(ui: &mut Ui, key: impl Hash, a: Rect, s: &str, i: Option<Icon>, on: 
     let d = press(ui, &r);
     let t = ui.ctx.animate_bool(r.id.with("sel"), on, Tuning::SNAP);
     let b = a.shrink(1.7 * d - 0.7 * h);
+    if portfolio::on() {
+        let mut p = ui.painter();
+        p.fill(b, button_corner(), tone(0.05 * h).lerp(text_color(), t));
+        p.stroke(b, button_corner(), 1., text_color().fade(0.24 + 0.3 * h));
+        drop(p);
+        return {
+            pill_label(ui, b, s, i, text_color().lerp(ink_color(), t));
+            r.clicked()
+        };
+    }
     let theme = css::active();
     let op = theme.button_opacity.unwrap_or(1.0);
     let fg_normal = theme.button_color.unwrap_or_else(text_color);
@@ -891,6 +929,11 @@ pub fn pill(ui: &mut Ui, key: impl Hash, a: Rect, s: &str, i: Option<Icon>, on: 
         vec2(0.1, 1.),
     );
     p.stroke(b, button_corner(), 1., border);
+    drop(p);
+    pill_label(ui, b, s, i, c);
+    r.clicked()
+}
+fn pill_label(ui: &mut Ui, b: Rect, s: &str, i: Option<Icon>, c: Color) {
     let mut label = b.shrink2(vec2(8., 0.));
     if let Some(i) = i {
         let width = ui
@@ -907,7 +950,6 @@ pub fn pill(ui: &mut Ui, key: impl Hash, a: Rect, s: &str, i: Option<Icon>, on: 
         label.min.x += 23.;
     }
     center(ui, label, s, 14., Weight::Semibold, c);
-    r.clicked()
 }
 /// A button that is only an outline, as Spotify draws Follow.
 pub fn outline(ui: &mut Ui, key: impl Hash, a: Rect, s: &str) -> bool {
@@ -1009,14 +1051,22 @@ pub fn lower(ui: &mut Ui) {
 }
 
 pub fn page_title(ui: &mut Ui, s: &str) {
-    let a = row(ui, 40.);
-    let size = if css::spotify() { 27. } else { 30. };
+    let own = portfolio::on();
+    let mut a = row(ui, if own { 68. } else { 40. });
+    if own {
+        a.max.y -= 20.
+    }
+    let size = if own { 38. } else if css::spotify() { 27. } else { 30. };
     text(ui, a, s, size, Weight::Bold, WHITE)
 }
 
+/// What opens the whole of a shelf.
+pub fn show_all() -> Cow<'static, str> {
+    if portfolio::on() { format!("{} →", tr("Show all")).into() } else { tr("Show all").into() }
+}
 /// Text size of a section title.
 pub fn section_size() -> f32 {
-    if css::spotify() { 21.5 } else { 20. }
+    if portfolio::on() { 26. } else if css::spotify() { 21.5 } else { 20. }
 }
 pub fn section_title(ui: &mut Ui, s: &str) {
     let a = row(ui, 32.);
@@ -1028,6 +1078,13 @@ pub fn chip(ui: &mut Ui, key: impl Hash, a: Rect, s: &str, size: f32, on: bool) 
     let (r, h) = hit(ui, key, a, s);
     let d = press(ui, &r);
     let t = ui.ctx.animate_bool(r.id.with("sel"), on, Tuning::SNAP);
+    if portfolio::on() {
+        // A word, with a line under the chosen one.
+        let w = ui.ctx.measure(s, size, Weight::Semibold).x.min(a.width());
+        text(ui, sub(a, 0., d, a.width(), a.height()), s, size, Weight::Semibold, muted_color().lerp(text_color(), h.max(t)));
+        ui.painter().fill(rect(a.left(), a.center().y + size * 0.5 + 6., w * t.max(h * 0.999), 2.), 0., accent_color().fade(t.max(h * 0.35)));
+        return r.clicked();
+    }
     ui.painter().fill(a.shrink(d), button_corner(), tone(0.09 + 0.07 * h).lerp(text_color(), t));
     center(ui, a, s, size, Weight::Semibold, text_color().lerp(ink_color(), t));
     r.clicked()
@@ -1055,6 +1112,8 @@ pub fn cover_radius(width: f32) -> f32 {
 /// Colors of a cover that is not there yet.
 fn placeholder(fallback: Icon) -> (u32, u32) {
     match fallback {
+        Icon::Heart if portfolio::on() => (0xa60a0a, 0xa60a0a),
+        _ if portfolio::on() => if css::light() { (0xd2d2d2, 0xd2d2d2) } else { (0x2b2b2b, 0x2b2b2b) },
         Icon::Heart => (0x6439ed, 0xe7beff),
         _ if css::spotify() => (0x333333, 0x282828),
         _ => (0x50496d, 0x211e32),
@@ -1475,7 +1534,7 @@ impl Art {
             }
         };
         // Without a theme that asks for them the Spotify skin never draws blurred backdrops, so skip allocating a GPU texture for them.
-        let flat = (css::spotify() && !css::backdrop()) || backdrop.len() <= 4;
+        let flat = !css::blurs() || backdrop.len() <= 4;
         let size = bytes.len() + if flat { 0 } else { backdrop.len() };
         self.failed.remove(&u);
         if let Some(e) = self.images.get_mut(&u) {
@@ -1564,17 +1623,8 @@ impl Art {
         true
     }
     /// `light` is the brightest the picture may get behind text, from 0 to 255.
-    pub fn wallpaper(
-        &mut self,
-        ctx: &mut Context,
-        art: Option<&ImageSet>,
-        g: ImageId,
-        color: u32,
-        light: f32,
-        motion: WallpaperMotion,
-        style: BackgroundMotionStyle,
-    ) {
-
+    /// The blurred covers before and now of what is behind the app, and how much of the new one shows.
+    pub fn follow(&mut self, ctx: &mut Context, art: Option<&ImageSet>) -> ([Option<ImageId>; 2], f32) {
         let id = art.and_then(|art| {
             urls(art).find_map(|u| {
                 self.images.get_mut(&*u).and_then(|e| {
@@ -1603,6 +1653,20 @@ impl Art {
         } else {
             self.previous = None
         }
+        ([self.previous, self.wall], t)
+    }
+    pub fn wallpaper(
+        &mut self,
+        ctx: &mut Context,
+        art: Option<&ImageSet>,
+        g: ImageId,
+        color: u32,
+        light: f32,
+        motion: WallpaperMotion,
+        style: BackgroundMotionStyle,
+    ) {
+
+        let (_, t) = self.follow(ctx, art);
         let theme = css::active();
         let wall_alpha = theme.artwork_opacity();
         if theme.has_custom_bg()
@@ -1832,7 +1896,7 @@ impl Desk {
             ui.ctx.request_repaint()
         }
         let mut p = ui.painter();
-        if big && shade < 0.05 {
+        if big && shade < 0.05 && !portfolio::on() {
             p.shadow(a, corner, 19., Color::black(0.38))
         }
         if loaded.is_none() || (!instant && alpha < 1.) {
@@ -1892,7 +1956,7 @@ impl Desk {
         let corner = Corner::Circular(square + (a.width() * 0.5 - square) * round);
         let loaded = self.art.picture(ui.ctx, &self.jobs, art, a.width().max(a.height()), self.extra.artwork);
         let mut p = ui.painter();
-        if a.width() > 90. {
+        if a.width() > 90. && !portfolio::on() {
             p.shadow(a, corner, 19., Color::black(0.38 * alpha));
         }
         if let Some((id, _, aspect)) = loaded {

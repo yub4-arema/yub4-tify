@@ -30,7 +30,7 @@ jobs:
         run: |
           version=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -1)
           echo "version=$version" >> "$GITHUB_OUTPUT"
-          if [ "$(head -1 RELEASE_NOTES.md)" != "# Mystify $version" ]; then
+          if [ "$(head -1 RELEASE_NOTES.md)" != "# yub4-tify $version" ]; then
             echo "::error::RELEASE_NOTES.md is not about version $version"
             exit 1
           fi
@@ -95,4 +95,4 @@ jobs:
             changes=(--generate-notes)
           fi
           gh release create "v$VERSION" files/* --target "$GITHUB_SHA" \
-            --title "Mystify $VERSION" --notes-file notes.md "${changes[@]}"
+            --title "yub4-tify $VERSION" --notes-file notes.md "${changes[@]}"

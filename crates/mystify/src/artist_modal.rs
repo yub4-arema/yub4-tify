@@ -124,7 +124,7 @@ impl Desk {
                 WHITE,
             );
             let badge = sub(head, hw + 10., 7., 42., 20.);
-            ui.painter().fill(badge, 7., Color::white(0.16));
+            ui.painter().fill(badge, 7., tone(0.16));
             center(ui, badge, tr("Beta"), 11.5, Weight::Semibold, MUTED);
             ui.space(8.);
             let count = items.len();
@@ -269,7 +269,7 @@ impl Desk {
                 };
                 let b = row(ui, 36.);
                 let (r, h) = hit(ui, ("artist-social", &link.url), b, &label);
-                let c = WHITE.lerp(accent_color(), h);
+                let c = text_color().lerp(accent_color(), h);
                 self.modal_social_glyph(ui, sub(b, 0., 5., 24., 24.), &link.name, c);
                 text(
                     ui,
@@ -376,7 +376,7 @@ impl Desk {
                     Color::hex(0x050507).fade(0.86),
                     vec2(0.18, 1.),
                 );
-                ui.painter().stroke(full, 30., 1., Color::white(0.14));
+                ui.painter().stroke(full, 30., 1., tone(0.14));
                 let route = Route::item(&m.uri);
                 let page = self.pages.get(&route).cloned();
                 let artist = match page.as_deref() {
@@ -429,7 +429,7 @@ impl Desk {
                     (image_h - 52.).max(120.),
                 );
                 ui.painter().fill(img_area, 22., Color::black(0.98));
-                ui.painter().stroke(img_area, 22., 1., Color::white(0.07));
+                ui.painter().stroke(img_area, 22., 1., tone(0.07));
                 ui.clip = img_area;
                 if let Some(p) = artist {
                     if p.release_count > 8 && !self.v.artist_years.contains_key(&p.uri) {

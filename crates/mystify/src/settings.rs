@@ -65,11 +65,12 @@ pub(crate) fn setting_hint(ui: &mut Ui, s: &str) {
     if s.is_empty() {
         return;
     }
-    ui.space(-2.);
+    ui.space(if portfolio::on() { 4. } else { -2. });
+    let inset = if portfolio::on() { 0. } else { 12. };
     let w = (ui.available_width() - 12.).max(60.);
     let l = ui.layout_text(s, &TextStyle::new(12.5).wrap(w));
     let a = row(ui, l.size.y);
-    ui.painter().text(vec2(a.left() + 12., a.top()), &l, faint_color());
+    ui.painter().text(vec2(a.left() + inset, a.top()), &l, faint_color());
     ui.space(4.);
 }
 
@@ -120,6 +121,16 @@ impl Desk {
     pub fn settings_group_with(&self, ui: &mut Ui, label: &str, subtitle: &str) {
         ui.space(12.);
         let has_sub = !subtitle.is_empty();
+        if portfolio::on() {
+            ui.space(12.);
+            let a = row(ui, if has_sub { 58. } else { 36. });
+            self.v.settings_find.mark(ui, a, label);
+            text(ui, sub(a, 0., 0., a.width(), 34.), label, section_size(), Weight::Bold, WHITE);
+            if has_sub {
+                text(ui, sub(a, 0., 36., a.width(), 20.), subtitle, 12.5, Weight::Regular, MUTED)
+            }
+            return;
+        }
         let a = row(ui, if has_sub { 44. } else { 28. });
         self.v.settings_find.mark(ui, a, label);
         let bar_y = a.top() + if has_sub { 5. } else { 5.5 };
@@ -145,13 +156,14 @@ impl Desk {
         let start = ui.next_pos();
         let w = ui.available_width();
         let prev_h: f32 = ui.ctx.get(box_id);
-        if prev_h > 0. {
+        let own = portfolio::on();
+        if prev_h > 0. && !own {
             let r = rect(start.x, start.y, w, prev_h);
             let mut p = ui.painter();
             p.fill(r, 16., tone(0.028));
             p.stroke(r, 16., 1., tone(0.09));
         }
-        ui.padded(vec2(14., 12.), |ui| {
+        ui.padded(if own { vec2(0., 4.) } else { vec2(14., 12.) }, |ui| {
             let old = ui.spacing;
             ui.spacing = 8.;
             body(self, ui);
@@ -284,14 +296,16 @@ impl Desk {
         let (r, h) = hit_with(ui, ("fold", key), a, |n| {
             n.label(label).expanded(open);
         });
-        if open {
+        if portfolio::on() {
+            ui.painter().fill(a, 0., tone(0.04 * h))
+        } else if open {
             let mut p = ui.painter();
             p.fill(a, 12., tone(0.03 + 0.04 * h));
             p.stroke(a, 12., 1., accent_color().fade(0.35));
         } else if h > 0.01 {
             ui.painter().fill(a, 12., tone(0.05 * h));
         }
-        right(ui, sub(b, 0., 0., b.width() - 30., 34.), state, 13.5, Weight::Medium, if open { accent_color().lerp(WHITE, 0.45) } else { MUTED });
+        right(ui, sub(b, 0., 0., b.width() - 30., 34.), state, 13.5, Weight::Medium, if open { accent_color().lerp(text_color(), 0.45) } else { muted_color() });
         ui.painter().icon(
             vec2(b.right() - 9., b.center().y),
             17.,
@@ -444,20 +458,20 @@ impl Desk {
                     }
                     setting_hint(
                         ui,
-                        tr("Choose which monitor Mystify opens on, or remember the last window position."),
+                        tr("Choose which monitor yub4-tify opens on, or remember the last window position."),
                     );
                 }
                 let minimize = this.extra.close_behavior == CloseBehavior::MinimizeToTray;
-                if this.setting_switch(ui, tr("Close button should minimize the Mystify window"), minimize) {
+                if this.setting_switch(ui, tr("Close button should minimize the yub4-tify window"), minimize) {
                     this.extra.close_behavior = if minimize { CloseBehavior::Quit } else { CloseBehavior::MinimizeToTray };
                     this.save();
                 }
                 setting_hint(
                     ui,
                     match (tray::enabled(), minimize) {
-                        (false, _) => tr("This desktop has no tray, so closing the window quits Mystify."),
-                        (true, true) => tr("Mystify keeps playing and waits in the tray."),
-                        (true, false) => tr("Closing the window quits Mystify."),
+                        (false, _) => tr("This desktop has no tray, so closing the window quits yub4-tify."),
+                        (true, true) => tr("yub4-tify keeps playing and waits in the tray."),
+                        (true, false) => tr("Closing the window quits yub4-tify."),
                     },
                 );
                 #[cfg(target_os = "macos")]
@@ -651,7 +665,7 @@ impl Desk {
                     }
                     setting_hint(
                         ui,
-                        tr("Enter a Discord Application ID from discord.com/developers/applications until an official Mystify ID is configured."),
+                        tr("Enter a Discord Application ID from discord.com/developers/applications until an official yub4-tify ID is configured."),
                     );
                 }
             },
@@ -674,7 +688,7 @@ impl Desk {
                     setting_hint(ui, tr(&this.connect.status()));
                     setting_hint(
                         ui,
-                        tr("Open Spotify on your phone, tap the devices button and choose this computer to control Mystify from anywhere."),
+                        tr("Open Spotify on your phone, tap the devices button and choose this computer to control yub4-tify from anywhere."),
                     );
                 }
                 this.history_setting(ui)
@@ -804,7 +818,7 @@ impl Desk {
                     ui,
                     match this.extra.graphics {
                         Graphics::Off => tr("Solid panels and reduced motion. No glass effects."),
-                        _ if css::spotify() => tr("Switch to Liquid Glass to see reflections. The Mystify layout stays flat."),
+                        _ if css::spotify() => tr("Switch to Liquid Glass to see reflections. The yub4-tify layout stays flat."),
                         _ if this.extra.eco => tr("Energy saver overrides glass quality while it is on."),
                         Graphics::Maximum => tr("Full reflections, refraction and soft glass shadows."),
                         Graphics::Medium => tr("Lighter reflections and blur without glass shadows."),
@@ -1075,7 +1089,7 @@ impl Desk {
                     if !current.is_empty() {
                         let a = row(ui, 20.);
                         let l = clamp(ui, &current, 12., Weight::Regular, a.width(), 1);
-                        ui.painter().text(vec2(a.left(), a.center().y - l.size.y * 0.5), &l, MUTED);
+                        ui.painter().text(vec2(a.left(), a.center().y - l.size.y * 0.5), &l, muted_color());
                     }
                     ui.ctx.request_repaint_after(Duration::from_millis(33));
                 }
@@ -1204,11 +1218,11 @@ impl Desk {
         self.settings_card(
             ui,
             "about",
-            tr("About Mystify"),
+            tr("About yub4-tify"),
             tr("Version, licenses, and diagnostics"),
             |this, ui| {
                 let about = tf(
-                    "Mystify {version} is an unofficial Spotify client. Mystify is not affiliated with, endorsed by, or sponsored by Spotify AB.",
+                    "yub4-tify {version} is an unofficial Spotify client. yub4-tify is not affiliated with, endorsed by, or sponsored by Spotify AB.",
                     &[("version", updater::CURRENT_VERSION)],
                 );
                 setting_hint(ui, &about);
@@ -1218,9 +1232,10 @@ impl Desk {
                         para(ui, tr("Spotify’s terms apply when you use its service. For information about how Spotify handles your data, see its privacy policy."));
                         ui.hyperlink(tr("Spotify Terms of Use"), "https://www.spotify.com/legal/end-user-agreement/");
                         ui.hyperlink(tr("Spotify Privacy Policy"), "https://www.spotify.com/legal/privacy-policy/");
-                        para(ui, tr("Mystify’s source code is available under the MIT License and comes without warranty. Some bundled resources have separate terms."));
-                        ui.hyperlink(tr("PlayPlay resource credits"), "https://github.com/Angelydapeely56/Mystify/blob/main/crates/mystify-core/src/playplay/data/NOTICE.md");
-                        ui.hyperlink(tr("Lyrics dictionary licenses"), "https://github.com/Angelydapeely56/Mystify/blob/main/crates/mystify-core/src/readings/data/NOTICE.md");
+                        para(ui, tr("yub4-tify’s source code is available under the MIT License and comes without warranty. Some bundled resources have separate terms."));
+                        ui.hyperlink(tr("Based on Mystify"), "https://github.com/Angelydapeely56/Mystify");
+                        ui.hyperlink(tr("PlayPlay resource credits"), "https://github.com/yub4-arema/yub4-tify/blob/main/crates/mystify-core/src/playplay/data/NOTICE.md");
+                        ui.hyperlink(tr("Lyrics dictionary licenses"), "https://github.com/yub4-arema/yub4-tify/blob/main/crates/mystify-core/src/readings/data/NOTICE.md");
                         if this.fold(ui, "mit-license", tr("View MIT license"), "") {
                             this.fold_body(ui, |_this, ui| {
                                 for paragraph in include_str!("../../../LICENSE").replace("\r\n", "\n").trim().split("\n\n") {
@@ -1260,7 +1275,7 @@ impl Desk {
             ui,
             "updates",
             tr("Updates"),
-            tr("Check for newer Mystify releases"),
+            tr("Check for newer yub4-tify releases"),
             |this, ui| {
                 let checking = this.updater.checking();
                 let a = row(ui, 36.);
@@ -1305,9 +1320,7 @@ impl Desk {
         let now = self.extra.percent();
         let w = ui.available_width();
         let a = row(ui, 98.);
-        let mut p = ui.painter();
-        p.fill(a, 12., tone(0.052));
-        p.stroke(a, 12., 1., tone(0.07));
+        surface(ui, a, 12., 0.);
         self.v.settings_find.mark(ui, a, tr("Zoom level"));
         text(ui, sub(a, 15., 12., w - 158., 28.), tr("Zoom level"), 15., Weight::Medium, WHITE);
         let b = sub(a, 14., 48., w - 28., 34.);
@@ -1336,7 +1349,7 @@ impl Desk {
         use crate::autostart::Mode;
         let modes = [Mode::Off, Mode::Normal, Mode::Minimized];
         let labels = [tr("No"), tr("Yes"), tr("Minimized")];
-        let b = self.setting_with(ui, tr("Launch Mystify on Windows startup"), 158.);
+        let b = self.setting_with(ui, tr("Launch yub4-tify on Windows startup"), 158.);
         // Refresh external changes without querying the registry every frame.
         let current = match self.startup {
             Some((at, mode)) if at.elapsed() < Duration::from_secs(1) => mode,

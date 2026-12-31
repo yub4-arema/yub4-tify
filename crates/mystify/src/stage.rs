@@ -65,7 +65,7 @@ fn device_icon(kind: connect::DeviceKind) -> Icon {
 fn local_device(id: &str) -> connect::DeviceView {
     connect::DeviceView {
         id: id.into(),
-        name: "Mystify".into(),
+        name: "yub4-tify".into(),
         kind: connect::DeviceKind::Computer,
         is_self: true,
         can_play: true,
@@ -135,7 +135,7 @@ fn draw_connect_active(
         &ellipsize(&dev.subtitle(), 42),
         13.,
         Weight::Medium,
-        accent_color().lerp(MUTED, 0.45),
+        accent_color().lerp(muted_color(), 0.45),
     );
     ui.opacity = old;
 }
@@ -317,7 +317,7 @@ impl Desk {
                     let on = self.extra.output.as_ref() == id;
                     let (r, h) = hit(ui, id, b, name);
                     ui.painter()
-                        .fill(b, 14., Color::white(if on { 0.12 } else { 0.07 * h }));
+                        .fill(b, 14., tone(if on { 0.12 } else { 0.07 * h }));
                     text(
                         ui,
                         sub(b, 11., 0., b.width() - 50., 54.),
@@ -537,14 +537,14 @@ impl Desk {
                             ui.painter().fill(
                                 b,
                                 15.,
-                                Color::white(0.075 * hv).lerp(accent_color().fade(0.19), sel),
+                                tone(0.075 * hv).lerp(accent_color().fade(0.19), sel),
                             );
                             if hv > 0.1 || sel > 0.01 {
                                 ui.painter().stroke(
                                     b,
                                     15.,
                                     1.,
-                                    Color::white(0.08 * hv).lerp(accent_color().fade(0.42), sel),
+                                    tone(0.08 * hv).lerp(accent_color().fade(0.42), sel),
                                 );
                             }
                             let base_icon = if dev.is_offline {
@@ -687,10 +687,15 @@ impl Desk {
             .and_then(|song| song.color.or_else(|| self.art.color(&song.art)))
             .map(Color::hex)
             .unwrap_or_else(accent_color);
+        let scene = portfolio::on().then(|| portfolio::scene(ctx));
         region(ctx, "stage", area.translate(vec2(0., 12. * (1. - t))), |ui| {
             ui.opacity = t;
             let a = ui.available();
             self.stage_visualizer(ui, a, vis_tint);
+            if scene.is_some() {
+                let named = if self.audio.context_label.is_empty() { 0. } else { ui.ctx.measure(&self.source_line(), 14., Weight::Medium).x + 24. };
+                portfolio::plate(&mut ui.painter(), sub(a, 0., 0., (40. + named).min(a.width()), 40.))
+            }
             if icon(ui, "down", sub(a, 0., 0., 40., 40.), Icon::ChevronDown, tr("Close player"), false) {
                 self.v.expanded = false;
                 self.v.fullscreen = false;
@@ -702,7 +707,12 @@ impl Desk {
                 self.v.stage.eq_open = false;
                 self.open(ui.ctx, &uri)
             }
-            let b = Rect { min: a.min + vec2(0., 52.), max: a.max - vec2(0., 12.) };
+            let mut b = Rect { min: a.min + vec2(0., 52.), max: a.max - vec2(0., 12.) };
+            if let Some(scene) = scene.filter(|_| words || b.width() < 560.) {
+                let screen = ui.ctx.screen;
+                portfolio::card(&mut ui.painter(), scene, screen, b);
+                b = b.shrink2(Vec2::splat(portfolio::PAD));
+            }
             let (w, h) = (b.width(), b.height());
             let gap = if w < 760. { 28. } else { 48. };
             if words && w < 560. {
@@ -760,7 +770,7 @@ impl Desk {
                         vec2(b.left() + col + gap * 0.5, b.center().y),
                         vec2(3. + hover, line_h),
                     );
-                    ui.painter().fill(line, Corner::Capsule, Color::white(0.08 + 0.30 * hover));
+                    ui.painter().fill(line, Corner::Capsule, tone(0.08 + 0.30 * hover));
                     ui.focus_ring(id, line, 5.);
                     if let Some(n) = ui.access(id, rust_glass::accessibility::Role::Slider, edge) {
                         n.label(tr("Side panel width")).numeric(col.into(), min_col.into(), max_col.into(), None);
@@ -783,6 +793,19 @@ impl Desk {
                 let top = ((h - z - 24. - DECK) * 0.5).max(0.);
                 self.stage_art(ui, sub(b, (w - z) * 0.5, top, z, z));
                 self.deck(ui, sub(b, 0., top + z + 8., w, DECK));
+            } else if let Some(scene) = scene {
+                // The cover stands out of the card, like the portrait on the site.
+                let pad = 36.;
+                let z = (w * 0.34).min(h * 0.62).min(if self.v.fullscreen { 520. } else { 420. });
+                let deck = (w - z - gap - 2. * pad).min(440.);
+                let size = vec2(z + gap + deck + 2. * pad, DECK + 2. * pad);
+                let over = (z + pad - size.y).max(0.);
+                let card = sub(b, (w - size.x) * 0.5, (h - size.y + over) * 0.5, size.x, size.y);
+                let screen = ui.ctx.screen;
+                portfolio::card(&mut ui.painter(), scene, screen, card);
+                let y = if z > DECK { size.y - pad - z } else { (size.y - z) * 0.5 };
+                self.stage_art(ui, sub(card, pad, y, z, z));
+                self.deck(ui, sub(card, pad + z + gap, pad - 6., deck, DECK))
             } else {
                 let max_z = if self.v.fullscreen { 720. } else { 640. };
                 let z = (w * 0.48).min(h - 24.).min(max_z);
@@ -1034,7 +1057,7 @@ impl Desk {
                 ui.space(4.);
                 let b = row(ui, 56.);
                 let (r, h) = hit(ui, "next", b, &item.track.title);
-                ui.painter().fill(b, 12., Color::white(0.08 * h));
+                ui.painter().fill(b, 12., tone(0.08 * h));
                 self.cover(ui, sub(b, 4., 4., 48., 48.), &item.track.art, false, Icon::Music);
                 text(ui, sub(b, 64., 7., w - 72., 22.), &item.track.title, 14., Weight::Semibold, WHITE);
                 let artist_x = if item.track.explicit {
@@ -1080,7 +1103,7 @@ impl Desk {
             ui.space(10.);
             let l = clamp(ui, &bio, 13.5, Weight::Regular, w, 4);
             let a = row(ui, l.size.y);
-            ui.painter().text(a.min, &l, MUTED)
+            ui.painter().text(a.min, &l, muted_color())
         }
         let a = row(ui, 26.);
         if link_text_ex(ui, "read", a, tr("Read more"), 13., Weight::Semibold, WHITE).0 {

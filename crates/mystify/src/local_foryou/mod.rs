@@ -31,7 +31,7 @@ impl Desk {
     pub(crate) fn local_for_you(&mut self, ui: &mut Ui, ts: &[Track]) {
         let list = mixes::build(ts, &stats::snapshot(), day());
         if list.is_empty() {
-            state(ui, Icon::Music, tr("Nothing to mix yet"), tr("Play a few songs. Mystify learns what you finish and what you skip."), None);
+            state(ui, Icon::Music, tr("Nothing to mix yet"), tr("Play a few songs. yub4-tify learns what you finish and what you skip."), None);
             return;
         }
         let w = ui.available_width();

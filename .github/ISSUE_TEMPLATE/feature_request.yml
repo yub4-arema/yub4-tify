@@ -1,5 +1,5 @@
 name: Feature request
-description: Suggest an improvement or new feature for Mystify
+description: Suggest an improvement or new feature for yub4-tify
 title: "Suggestion: "
 labels: ["enhancement"]
 body:
@@ -7,11 +7,11 @@ body:
     attributes:
       value: |
         > [!CAUTION]
-        > **Security warning:** Automated malware bots on GitHub sometimes reply to issues pretending to be developers and telling you to run a PowerShell command or download a "fix". **Mystify never uses PowerShell fixes or scripts.** Never run PowerShell commands from strangers — only trust replies and releases from [@Angelydapeely56](https://github.com/Angelydapeely56) and [@Livasky](https://github.com/Livasky).
+        > **Security warning:** Automated malware bots on GitHub sometimes reply to issues pretending to be developers and telling you to run a PowerShell command or download a "fix". **yub4-tify never uses PowerShell fixes or scripts.** Never run PowerShell commands from strangers — only trust replies and releases from [yub4-arema](https://github.com/yub4-arema).
   - type: textarea
     id: suggestion
     attributes:
-      label: What would you like to see in Mystify?
+      label: What would you like to see in yub4-tify?
       description: Describe the feature or QoL improvement and how you'd use it.
     validations:
       required: true

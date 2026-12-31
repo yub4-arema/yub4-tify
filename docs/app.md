@@ -1,6 +1,6 @@
 # App Architecture & Contributing Guide
 
-Mystify is a native Rust desktop application rendered directly on the GPU with `wgpu` through the vendored `rust-glass` UI library — no Electron, no embedded browser, and no DOM.
+yub4-tify is a native Rust desktop application rendered directly on the GPU with `wgpu` through the vendored `rust-glass` UI library — no Electron, no embedded browser, and no DOM.
 
 ## Workspace layout
 
@@ -23,7 +23,7 @@ The repository is a Cargo workspace with five crates plus a vendored UI toolkit:
 | --- | --- |
 | `main.rs` | Entry point, Tokio runtime startup, window lifecycle, startup error handling |
 | `shell.rs` | Liquid Glass main shell layout, global keyboard shortcuts (`keys`, `escape`), overlays, dynamic accent & glass overrides |
-| `spotify.rs` | Flat Mystify layout (top bar, side panels, sticky headers, record cover animation) |
+| `spotify.rs` | Flat yub4-tify layout (top bar, side panels, sticky headers, record cover animation) |
 | `model.rs` | `Route`, `Page`, `Extras` (persisted `interface.json` settings), and `View` (transient UI state) |
 | `session.rs` & `session/events.rs` | `Desk` initialization, navigation (`go`, `open`), background `Event` handling, playback sync |
 | `worker.rs` | Background `Jobs` runner (page fetches, cover downloads, lyrics, offline downloads, connectivity checks) |
@@ -115,7 +115,7 @@ You can also fix existing translations directly on GitHub with the pencil button
 
 1. Fork the repository and create a focused branch (for example `feat/my-feature` or `fix/my-bug`).
 2. Keep each PR focused on one change so it is easy to review.
-3. Verify your UI in both **Liquid Glass** and **Mystify** layouts, and check light themes if you add custom colors (`tone()`, `text_color()`, `muted_color()`).
+3. Verify your UI in both **Liquid Glass** and **yub4-tify** layouts, and check light themes if you add custom colors (`tone()`, `text_color()`, `muted_color()`).
 4. Run both test commands (`cargo test --locked --workspace` and `cargo test --locked --manifest-path vendor/rust-glass/Cargo.toml`) before opening the PR.
 5. Describe what changes for listeners and include a screenshot for visual changes.
 6. Leave `LICENSE` and `NOTICE.md` attributions intact.

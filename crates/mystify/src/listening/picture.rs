@@ -32,7 +32,7 @@ impl App for Picture {
             ui.painter().gradient(all, 0., dark.lerp(self.accent, 0.42), dark, vec2(0.25, 1.));
             let a = all.shrink(PAD);
             let w = a.width();
-            text(ui, sub(a, 0., 0., w, 20.), "Mystify", 14., Weight::Bold, self.accent);
+            text(ui, sub(a, 0., 0., w, 20.), "yub4-tify", 14., Weight::Bold, self.accent);
             right(ui, sub(a, 0., 0., w, 20.), &self.dates, 13., Weight::Medium, MUTED);
             text(ui, sub(a, 0., 30., w, 50.), &self.title, 38., Weight::Bold, WHITE);
             for ((label, value), x) in self.numbers.iter().zip([0., w * 0.62]) {
@@ -72,7 +72,7 @@ impl Picture {
     fn save(self) -> Result<std::path::PathBuf, String> {
         let folder = offline::default_download_dir();
         std::fs::create_dir_all(&folder).map_err(|e| e.to_string())?;
-        let name: String = format!("Mystify {} {}", self.title, self.dates)
+        let name: String = format!("yub4-tify {} {}", self.title, self.dates)
             .chars()
             .map(|c| if c.is_alphanumeric() || " .–".contains(c) { c } else { '-' })
             .collect();

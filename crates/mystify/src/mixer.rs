@@ -307,13 +307,21 @@ pub fn key_chip(ui: &mut Ui, a: Rect, t: &Tempo) {
     let place = t.key.trim_end_matches(['A', 'B']).parse::<f32>().unwrap_or(0.);
     let color = t.color.map_or_else(|| Color::from_hsv(place / 12., 0.45, 1.), Color::hex);
     let b = sub(a, 0., (a.height() - 17.) * 0.5, ui.ctx.measure(&t.key, 11., Weight::Bold).x + 10., 17.);
-    ui.painter().fill(b, 4., color);
+    let own = portfolio::on();
+    if own {
+        ui.painter().stroke(b, 4., 1., text_color().fade(0.24))
+    } else {
+        ui.painter().fill(b, 4., color)
+    }
     let l = ui.layout_text(&t.key, &TextStyle::new(11.).weight(Weight::Bold));
-    ui.painter().text(b.center() - l.size * 0.5, &l, Color::BLACK)
+    ui.painter().text(b.center() - l.size * 0.5, &l, if own { muted_color() } else { Color::BLACK })
 }
 
 /// The record-shaped transport on mixed playlists in the Spotify skin.
 pub fn mix_play(ui: &mut Ui, a: Rect, playing: bool, loading: bool) -> bool {
+    if portfolio::on() {
+        return play(ui, "context", a, playing, loading);
+    }
     let (r, h) = hit(ui, "context", a, if playing { tr("Pause") } else { tr("Play") });
     let b = a.expand(1.45 * h - 2.8 * press(ui, &r));
     let mut p = ui.painter();
@@ -333,6 +341,9 @@ pub fn mix_play(ui: &mut Ui, a: Rect, playing: bool, loading: bool) -> bool {
 }
 
 fn mix_button(ui: &mut Ui, a: Rect, on: bool) -> bool {
+    if portfolio::on() {
+        return pill(ui, "mix", a, tr("Mix"), Some(Icon::Sliders), on);
+    }
     let (r, h) = hit(ui, "mix", a, tr("Mix"));
     let b = a.expand(0.7 * h - 1.7 * press(ui, &r));
     let mut p = ui.painter();
@@ -568,10 +579,10 @@ impl Desk {
         let w = ui.ctx.measure(label, 13.5, Weight::Medium).x + 42.;
         let b = sub(a, 0., 4., w, 28.);
         let line = |y: f32| sub(a, 19., y, 1., 3.5);
-        ui.painter().fill(line(0.), 0., Color::white(0.1));
-        ui.painter().fill(line(32.5), 0., Color::white(0.1));
+        ui.painter().fill(line(0.), 0., tone(0.1));
+        ui.painter().fill(line(32.5), 0., tone(0.1));
         let (r, h) = hit(ui, id, b, &tf("Transition: {name}", &[("name", label)]));
-        let bg = if editing { Color::WHITE } else { Color::white(0.1 + 0.07 * h) };
+        let bg = if editing { Color::WHITE } else { tone(0.1 + 0.07 * h) };
         ui.painter().fill(b, 8., bg);
         let c = if editing { Color::hex(0x121212) } else if available { text_color() } else { MUTED };
         ui.painter().icon(vec2(b.left() + 18., b.center().y), 15., if editing { Icon::Pencil } else { Icon::Transition }, c);

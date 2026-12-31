@@ -156,7 +156,7 @@ impl Desk {
             if name_r.clicked() {
                 self.visit(Route::User(friend.user.uri.clone()));
             }
-            WHITE.lerp(accent_color(), name_h * 0.65)
+            text_color().lerp(accent_color(), name_h * 0.65)
         } else {
             WHITE
         };
@@ -214,7 +214,7 @@ impl Desk {
                 if track_r.clicked() {
                     self.visit(route);
                 }
-                muted_color().lerp(WHITE, track_h)
+                muted_color().lerp(text_color(), track_h)
             } else {
                 muted_color()
             };
@@ -245,7 +245,7 @@ impl Desk {
                 if artist_r.clicked() {
                     self.visit(route);
                 }
-                muted_color().lerp(WHITE, artist_h)
+                muted_color().lerp(text_color(), artist_h)
             } else {
                 muted_color()
             };
@@ -285,7 +285,7 @@ impl Desk {
                 if ctx_r.clicked() {
                     self.visit(route);
                 }
-                muted_color().lerp(WHITE, ctx_h)
+                muted_color().lerp(text_color(), ctx_h)
             } else {
                 muted_color()
             };

@@ -35,7 +35,7 @@ fn destination(current: &str, default: &str, selected: char) -> String {
         }
         if current[2..].starts_with(['\\', '/'])
             && !current.eq_ignore_ascii_case(default)
-            && !current[2..].eq_ignore_ascii_case(r"\Programs\Mystify")
+            && !current[2..].eq_ignore_ascii_case(r"\Programs\yub4-tify")
         {
             return format!("{selected}{}", &current[1..]);
         }
@@ -43,7 +43,7 @@ fn destination(current: &str, default: &str, selected: char) -> String {
     if letter(default) == Some(selected) {
         default.to_owned()
     } else {
-        format!(r"{selected}:\Programs\Mystify")
+        format!(r"{selected}:\Programs\yub4-tify")
     }
 }
 
@@ -57,7 +57,7 @@ pub(super) fn check_space(dir: &Path, required: u64) -> Result<(), String> {
     if let Some(parent) = dir.ancestors().find(|p| p.is_dir()) {
         if space(&HSTRING::from(parent.as_os_str())).is_some_and(|(free, _)| free < required) {
             return Err(tf(
-                "Not enough free space. Mystify needs {size}.",
+                "Not enough free space. yub4-tify needs {size}.",
                 &[("size", &size(required))],
             ));
         }
@@ -116,7 +116,6 @@ pub(super) struct Picker {
     dragging: bool,
     confirm_until: f64,
     trigger: Option<Id>,
-    icons: Option<[ImageId; 2]>,
     open: bool,
     cursor: Option<usize>,
     pick: bool,
@@ -151,21 +150,7 @@ impl Picker {
         }
     }
 
-    pub fn setup(&mut self, ctx: &mut Context) {
-        let load = |ctx: &mut Context, bytes: &[u8]| {
-            let img = image::load_from_memory(bytes)
-                .expect("bundled drive icon")
-                .into_rgba8();
-            ctx.add_image(img.width(), img.height(), img.into_raw())
-        };
-        self.icons = Some([
-            load(ctx, include_bytes!("../../../../assets/drive.png")),
-            load(ctx, include_bytes!("../../../../assets/drive-usb.png")),
-        ]);
-        self.refresh();
-    }
-
-    fn refresh(&mut self) {
+    pub fn refresh(&mut self) {
         if self.loading.is_some() || cfg!(test) {
             return;
         }
@@ -259,17 +244,13 @@ impl Picker {
             (None, Some(c)) => tf("{drive}:   ·   Unavailable", &[("drive", &c.to_string())]),
             _ => tr("Choose drive").to_string(),
         };
-        let mut glass = ui.ctx.theme.regular;
-        glass.shadow_radius = 8.;
-        glass.refraction = 7.;
-        glass.tint = Some(Color::hex(0x9f99dd).fade(0.09 + hover * 0.11));
-        ui.glass(ui.make_id("drive-glass"), a, Corner::Capsule, glass, false);
-        let icon = self.icons.unwrap()[drive.is_some_and(|d| d.removable) as usize];
-        ui.painter()
-            .image(sub(a, 9., 5., 38., 38.), 0., icon, UV, Color::WHITE);
+        let mut p = ui.painter();
+        p.fill(a, Corner::Capsule, tone(0.05 * hover));
+        p.stroke(a, Corner::Capsule, 1., text_color().fade(0.24 + 0.3 * hover));
+        drop(p);
         text(
             ui,
-            sub(a, 54., 6., a.width() - 84., 21.),
+            sub(a, 20., 6., a.width() - 50., 21.),
             &label,
             13.5,
             Weight::Semibold,
@@ -279,14 +260,14 @@ impl Picker {
             let used = ui
                 .ctx
                 .animate(ui.make_id("usage"), d.used(), Tuning::new(0.32, 1.));
-            meter(ui, sub(a, 54., 31., a.width() - 90., 5.), used, d.used());
+            meter(ui, sub(a, 20., 33., a.width() - 56., 3.), used, d.used());
         }
         if !locked {
             let pos = vec2(a.right() - 19., a.center().y);
             ui.painter()
-                .icon(pos - vec2(0., 3.5), 14., Icon::ChevronUp, MUTED);
+                .icon(pos - vec2(0., 3.5), 14., Icon::ChevronUp, muted_color());
             ui.painter()
-                .icon(pos + vec2(0., 3.5), 14., Icon::ChevronDown, MUTED);
+                .icon(pos + vec2(0., 3.5), 14., Icon::ChevronDown, muted_color());
         }
     }
 
@@ -353,15 +334,10 @@ impl Picker {
         }
         let selected = letter(path);
         let mut choice = None;
-        let mut glass = ctx.theme.thick;
-        glass.blur = 29.;
-        glass.tint = Some(Color::hex(0x29233e).fade(0.46));
-        glass.rim = 0.7;
         Panel::new("drive-list", area)
             .order(Order::Popup)
             .presence(t)
-            .material(glass)
-            .corner(36.)
+            .corner(28.)
             .padding(0.)
             .show(ctx, |ui| {
                 let a = ui.available();
@@ -386,7 +362,7 @@ impl Picker {
                 ui.painter().fill(
                     sub(a, w * 0.5 - 21., 10., 42., 5.),
                     Corner::Capsule,
-                    Color::white(0.32),
+                    tone(0.2),
                 );
                 center(
                     ui,
@@ -400,14 +376,12 @@ impl Picker {
                 let (close, hover) = hit(ui, "dismiss", x.expand(4.), tr("Close drive picker"));
                 let x = x.shrink(press(ui, &close) * 2.);
                 surface(ui, x, 18., hover);
-                ui.painter().icon(x.center(), 19., Icon::Close, WHITE);
+                ui.painter().icon(x.center(), 19., Icon::Close, text_color());
                 if close.clicked() {
                     self.open = false;
                     ui.ctx.request_repaint();
                 }
                 let list = sub(a, 18., 78., w - 36., count as f32 * ROW);
-                ui.painter().fill(list, 22., Color::white(0.073));
-                ui.painter().stroke(list, 22., 1., Color::white(0.065));
                 if self.items.is_empty() {
                     let msg = if self.loading.is_some() {
                         tr("Checking drives…")
@@ -437,13 +411,12 @@ impl Picker {
                                 let active = self.cursor == Some(i);
                                 if i > 0 {
                                     ui.painter().fill(
-                                        sub(slot, 78., 0., slot.width() - 93., 1.),
+                                        sub(slot, 12., 0., slot.width() - 24., 1.),
                                         0.,
-                                        Color::white(0.10),
+                                        tone(0.1),
                                     );
                                 }
-                                let drive_icon = self.icons.unwrap()[drive.removable as usize];
-                                let clicked = drive.row(ui, slot, drive_icon, current, active, t);
+                                let clicked = drive.row(ui, slot, current, active, t);
                                 if self.open && (clicked || (active && self.pick)) {
                                     choice = Some(drive.letter);
                                 }
@@ -473,7 +446,6 @@ impl Drive {
         &self,
         ui: &mut Ui,
         slot: Rect,
-        icon: ImageId,
         current: bool,
         active: bool,
         t: f32,
@@ -492,14 +464,12 @@ impl Drive {
         let slot = slot.scale_from_center(1. - 0.024 * down, 1. - 0.04 * down);
         let w = slot.width();
         let shade = 0.06 * hover + 0.065 * down;
-        ui.painter().fill(slot.shrink(4.), 18., Color::white(shade));
+        ui.painter().fill(slot.shrink(4.), 8., tone(shade));
         if active {
             ui.painter()
-                .stroke(slot.shrink(3.), 18., 2., Color::hex(0x74adff));
+                .stroke(slot.shrink(3.), 8., 2., accent_color());
         }
-        let disk = sub(slot, 12., 13., 56., 56.).shrink(down * 1.5);
-        ui.painter().image(disk, 0., icon, UV, Color::WHITE);
-        let title = sub(slot, 78., 10., w - 138., 23.);
+        let title = sub(slot, 14., 10., w - 74., 23.);
         let style = TextStyle::new(16.).weight(Weight::Semibold);
         let name = if ui.layout_text(&name, &style).size.x > title.width() {
             format!("{}:  {}", self.letter, self.name)
@@ -509,7 +479,7 @@ impl Drive {
         text(ui, title, &name, 16., Weight::Semibold, WHITE);
         text(
             ui,
-            sub(slot, 78., 33., w - 138., 20.),
+            sub(slot, 14., 33., w - 74., 20.),
             &detail,
             13.5,
             Weight::Medium,
@@ -517,7 +487,7 @@ impl Drive {
         );
         meter(
             ui,
-            sub(slot, 78., 60., w - 142., 5.),
+            sub(slot, 14., 61., w - 78., 3.),
             self.used() * t,
             self.used(),
         );
@@ -526,17 +496,11 @@ impl Drive {
             check,
             Corner::Capsule,
             1.5,
-            Color::white(0.22 * (1. - checked).max(0.)),
+            tone(0.3 * (1. - checked).max(0.)),
         );
         if checked > 0.01 {
             let disc = check.scale_from_center(checked, checked);
-            ui.painter().gradient(
-                disc,
-                Corner::Capsule,
-                Color::hex(0x62acff),
-                Color::hex(0x2674ff),
-                vec2(0., 1.),
-            );
+            ui.painter().fill(disc, Corner::Capsule, accent_color());
             ui.painter()
                 .icon(disc.center(), 17. * checked, Icon::Check, Color::WHITE);
         }
@@ -545,23 +509,11 @@ impl Drive {
 }
 
 fn meter(ui: &mut Ui, a: Rect, fraction: f32, used: f32) {
-    let color = if used >= 0.95 {
-        PINK
-    } else if used >= 0.9 {
-        Color::hex(0xffbf63)
-    } else {
-        Color::hex(0x689fff)
-    };
+    let color = if used >= 0.95 { danger_color() } else { text_color() };
     let mut p = ui.painter();
-    p.fill(a, Corner::Capsule, Color::white(0.13));
+    p.fill(a, Corner::Capsule, tone(0.14));
     if fraction > 0. {
-        p.gradient(
-            sub(a, 0., 0., a.width() * fraction.min(1.), a.height()),
-            Corner::Capsule,
-            color.lerp(ACCENT, 0.42),
-            color,
-            vec2(1., 0.),
-        );
+        p.fill(sub(a, 0., 0., a.width() * fraction.min(1.), a.height()), Corner::Capsule, color);
     }
 }
 
@@ -571,12 +523,12 @@ mod tests {
 
     #[test]
     fn switching_drive_keeps_custom_folders_and_restores_profile() {
-        let home = r"C:\Users\Listener\AppData\Local\Programs\Mystify";
-        assert_eq!(destination(home, home, 'D'), r"D:\Programs\Mystify");
-        assert_eq!(destination(r"D:\Programs\Mystify", home, 'C'), home);
+        let home = r"C:\Users\Listener\AppData\Local\Programs\yub4-tify";
+        assert_eq!(destination(home, home, 'D'), r"D:\Programs\yub4-tify");
+        assert_eq!(destination(r"D:\Programs\yub4-tify", home, 'C'), home);
         assert_eq!(
-            destination(r"e:\Музыка\Mystify", home, 'D'),
-            r"D:\Музыка\Mystify"
+            destination(r"e:\Музыка\yub4-tify", home, 'D'),
+            r"D:\Музыка\yub4-tify"
         );
         assert_eq!(destination("", home, 'C'), home);
         assert_eq!(letter("Тест"), None);
