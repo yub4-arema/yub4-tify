@@ -271,7 +271,8 @@ pub fn active_line(l: &lyrics::Lyrics, ms: u64) -> Option<usize> {
 const BPM_SIZE: f32 = 11.;
 const TEMPO_GAP: f32 = 16.;
 const CHIP_HEIGHT: f32 = 17.;
-const MIN_TRACK_TEXT: f32 = 44.;
+/// Secondary controls wait until the song itself can keep at least this much width.
+const MIN_TRACK_TEXT: f32 = 112.;
 fn bpm_text(bpm: f32) -> Option<String> {
     (bpm.is_finite() && bpm > 0.).then(|| format!("{:.0} BPM", bpm))
 }
@@ -684,11 +685,11 @@ impl Desk {
         if let Some(b) = show_tempo {
             // Tempo sits right after the text, with the heart after it as on Spotify's bar.
             let reserve = TEMPO_GAP + b.width;
-            show_heart = can_like && a.width() >= 72. + GAP + reserve + GAP + HEART;
+            show_heart = can_like && a.width() >= MIN_TRACK_TEXT + GAP + reserve + GAP + HEART;
             let room = (a.width() - reserve - if show_heart { GAP + HEART } else { 0. }).max(0.);
             a.max.x = a.left() + natural(ui, &t).min(room);
         } else {
-            show_heart = a.width() >= 72. + GAP + HEART && can_like;
+            show_heart = a.width() >= MIN_TRACK_TEXT + GAP + HEART && can_like;
             if show_heart {
                 // artist_links lays out each name and separator independently.
                 let column = natural(ui, &t);
@@ -1712,10 +1713,10 @@ mod tests {
     }
     #[test]
     fn tempo_fits_only_with_room_for_text() {
-        assert!(tempo_fits(140., 46.), "a 760px window keeps room for the song");
-        assert!(!tempo_fits(92., 46.), "a 600px window is too narrow");
-        assert!(!tempo_fits(105.9, 46.));
-        assert!(tempo_fits(106., 46.));
+        assert!(tempo_fits(174., 46.), "a wide player keeps room for the song");
+        assert!(!tempo_fits(150., 46.), "a 760px window hides tempo before the song becomes a few letters");
+        assert!(!tempo_fits(173.9, 46.));
+        assert!(tempo_fits(174., 46.));
     }
     #[test]
     fn tempo_block_sits_right_of_text_between_the_two_lines() {

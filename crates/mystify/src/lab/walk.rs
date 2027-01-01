@@ -1189,7 +1189,7 @@ async fn spotify_version_at_every_size() {
         assert!(outside.is_empty(), "{tag}: {outside:?} are cut off");
     }
 }
-/// The Spotify bar shows the tempo and key right after the song, and leaves no gap without one.
+/// The Spotify bar shows tempo and key when they do not reduce the song to a few letters.
 #[tokio::test(flavor = "multi_thread")]
 #[ignore = "needs MYSTIFY_FIXTURE and a GPU"]
 async fn spotify_bar_tempo() {
@@ -1206,17 +1206,19 @@ async fn spotify_bar_tempo() {
         let on_bar = |r: Rect| r.top() >= screen.bottom() - 81. && r.bottom() <= screen.bottom() + 1.;
         let node = |s: &str| w.host.ctx.access_nodes().iter().rev().find(|n| n.label == s && on_bar(n.rect)).map(|n| n.rect);
         let tempo_a = node(&label);
-        let tempo_a = tempo_a.unwrap_or_else(|| panic!("{tag}: the bar shows {label:?}"));
         let title_a = node(&song.title).unwrap_or_else(|| panic!("{tag}: the song title"));
         let seek = node("Seek").unwrap_or_else(|| panic!("{tag}: the seek line"));
-        assert!((tempo_a.left() - title_a.right() - 16.).abs() < 1., "{tag}: tempo follows the text: {title_a:?} {tempo_a:?}");
-        assert!(on_bar(tempo_a), "{tag}: tempo lies in the bar: {tempo_a:?}");
-        assert!(tempo_a.right() < seek.left(), "{tag}: the timeline stays clear: {tempo_a:?} {seek:?}");
-        let heart = ["Add to Liked Songs", "Remove from Liked Songs"].into_iter().find_map(node);
+        // The Spotify save control is also the way into playlist membership once a song is in one.
+        let heart = ["Add to Liked Songs", "Remove from Liked Songs", "Add to playlist"].into_iter().find_map(node);
         if size == NORMAL {
-            let heart = heart.unwrap_or_else(|| panic!("{tag}: the like button fits after the tempo"));
+            let tempo_a = tempo_a.unwrap_or_else(|| panic!("{tag}: the bar shows {label:?}"));
+            assert!((tempo_a.left() - title_a.right() - 16.).abs() < 1., "{tag}: tempo follows the text: {title_a:?} {tempo_a:?}");
+            assert!(on_bar(tempo_a), "{tag}: tempo lies in the bar: {tempo_a:?}");
+            assert!(tempo_a.right() < seek.left(), "{tag}: the timeline stays clear: {tempo_a:?} {seek:?}");
+            let heart = heart.unwrap_or_else(|| panic!("{tag}: the save button fits after the tempo"));
             assert!((heart.left() - tempo_a.right() - 8.).abs() < 1., "{tag}: {heart:?} follows {tempo_a:?}");
         } else {
+            assert!(tempo_a.is_none(), "{tag}: tempo gives way before the song becomes a few letters");
             assert!(heart.is_none(), "{tag}: the like button gives way in a small window");
         }
         w.save(&format!("sp-bar-{tag}"));

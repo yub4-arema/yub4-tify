@@ -1478,8 +1478,8 @@ impl Desk {
         let Some(seed) = self.discover_seed() else { return };
         let label = tr("Quick discover");
         let own = portfolio::on();
-        let shown = if own { format!("{} →", label) } else { label.into() };
-        let w = ui.ctx.measure(&shown, 13.5, Weight::Semibold).x + if own { 4. } else { 52. };
+        // Portfolio gives the one action that starts music the weight of a primary control.
+        let w = ui.ctx.measure(label, 13.5, Weight::Semibold).x + 52.;
         let taken: f32 = choice_widths(ui, labels).iter().map(|w| w + 8.).sum();
         let line = ui.available_width();
         if taken + 12. + w > line {
@@ -1487,11 +1487,7 @@ impl Desk {
         }
         let at = ui.next_pos();
         let b = rect(at.x + line - w, at.y, w, 32.);
-        let pressed = if own {
-            link_text_ex(ui, "discover", b, &shown, 13.5, Weight::Semibold, MUTED).0
-        } else {
-            pill(ui, "discover", b, &shown, Some(Icon::Wave), false)
-        };
+        let pressed = pill(ui, "discover", b, label, Some(Icon::Wave), own);
         if pressed {
             self.start_discover(ui.ctx, seed)
         }
@@ -2070,9 +2066,16 @@ impl Desk {
         let art = if flat { sub(b, 0., 0., b.height(), b.height()) } else { sub(b, 4., 4., ENTRY - 8., ENTRY - 8.) };
         self.card(ui, ("entry", n, &c.uri), b, c, self.card_target(c), (art, false), |d, ui, r, h| {
             ui.painter().fill(b, if flat { 4. } else { 10. }, tone(if portfolio::on() { 0.04 * h } else if flat { 0.1 + 0.1 * h } else { 0.07 + 0.06 * h }));
+            if portfolio::on() {
+                // Article rows on the portfolio are separated by hairlines. Halfway through the
+                // grid gap, the line reads as structure rather than as a box around the row.
+                ui.painter().fill(rect(b.left(), b.bottom() + 4., b.width(), 1.), 0., text_color().fade(0.08));
+            }
             // Square for artists too, so a grid of these keeps one left edge.
             d.cover(ui, art, &c.art, false, fallback(c));
-            let w = b.width() - 82. - 44. * h.max(on as u8 as f32);
+            // The play affordance only needs room while the row is hovered. A playing row does
+            // not lose forty-four pixels of title all the time.
+            let w = b.width() - 82. - 44. * h;
             // In the history a song and its album may lie side by side. Portfolio rows read like
             // the site's lists: a strong title and a quieter line of metadata.
             let own = portfolio::on();
@@ -2095,7 +2098,20 @@ impl Desk {
             if on && h < 0.99 {
                 let old = ui.opacity;
                 ui.opacity *= 1. - h;
-                bars(ui, a.center(), 15., d.audio.is_playing());
+                let mut drawn = false;
+                if own {
+                    // In wide editorial rows the right edge is too far from the title to read as
+                    // its state. Put the meter just after the visible title when that fits.
+                    let tw = ui.ctx.measure(title, size, weight).x.min(w);
+                    let x = b.left() + x + tw + 10.;
+                    if x + 18. < b.right() - 8. {
+                        bars(ui, vec2(x + 9., b.top() + y + 10.), 15., d.audio.is_playing());
+                        drawn = true;
+                    }
+                }
+                if !drawn {
+                    bars(ui, a.center(), 15., d.audio.is_playing());
+                }
                 ui.opacity = old;
             }
             d.card_play(ui, r.id, a, c, h)

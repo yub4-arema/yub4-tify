@@ -510,15 +510,28 @@ impl Desk {
             ) {
                 self.flip(Pane::Friends)
             }
-            for (i, label, route, on) in [
-                (Icon::Layers, "Extensions", Route::extensions(), matches!(self.route, Route::Extensions(_))),
-                (Icon::Sparkles, "What's New", Route::Releases, self.route == Route::Releases),
-                (Icon::Folder, "Local files", Route::Files, self.route == Route::Files),
-                (Icon::Clock, "History", Route::Listening, self.route == Route::Listening),
-            ] {
+            if own {
+                // The Portfolio bar keeps search and people close at hand; the four occasional
+                // destinations move behind one menu instead of filling the bar with icons.
                 x -= 40.;
-                if icon(ui, label, sub(a, x, 14., 36., 36.), i, tr(label), on) {
-                    self.visit(route)
+                let more_on = matches!(
+                    self.route,
+                    Route::Extensions(_) | Route::Releases | Route::Files | Route::Listening
+                );
+                if icon(ui, "navigate-more", sub(a, x, 14., 36., 36.), Icon::Ellipsis, tr("More options"), more_on) {
+                    self.popup(ui.ctx, Menu::Navigate)
+                }
+            } else {
+                for (i, label, route, on) in [
+                    (Icon::Layers, "Extensions", Route::extensions(), matches!(self.route, Route::Extensions(_))),
+                    (Icon::Sparkles, "What's New", Route::Releases, self.route == Route::Releases),
+                    (Icon::Folder, "Local files", Route::Files, self.route == Route::Files),
+                    (Icon::Clock, "History", Route::Listening, self.route == Route::Listening),
+                ] {
+                    x -= 40.;
+                    if icon(ui, label, sub(a, x, 14., 36., 36.), i, tr(label), on) {
+                        self.visit(route)
+                    }
                 }
             }
             x -= 42.;
@@ -575,7 +588,13 @@ impl Desk {
         if pressed {
             self.popup(ui.ctx, Menu::Create)
         }
-        let y = 72. + shift + self.kinds(ui, sub(a, 16., 64. + shift, w, 28.));
+        let compact_filters = portfolio::on();
+        let kinds = if compact_filters {
+            0.
+        } else {
+            self.kinds(ui, sub(a, 16., 64. + shift, w, 28.))
+        };
+        let y = 72. + shift + kinds;
         let c = sub(a, 16., y, w, 36.);
         let is_grid = self.extra.library_view.is_grid();
         let view_icon = if is_grid { Icon::List } else { Icon::Grid };
@@ -589,19 +608,28 @@ impl Desk {
             if icon(ui, "search", sub(c, -4., 2., 32., 32.), Icon::Search, tr("Search in Library"), false) {
                 self.search_library(ui.ctx, true)
             }
-            let sort = LibrarySort::ALL[self.extra.library_sort as usize].1;
-            right(ui, sub(c, 40., 0., w - 110., 36.), tr(sort), 14., Weight::Regular, MUTED)
+            if compact_filters {
+                self.library_filter_button(ui, sub(c, 36., 2., w - 110., 32.));
+            } else {
+                let sort = LibrarySort::ALL[self.extra.library_sort as usize].1;
+                right(ui, sub(c, 40., 0., w - 110., 36.), tr(sort), 14., Weight::Regular, MUTED)
+            }
         }
         if icon(ui, "toggle-grid", sub(c, w - 66., 2., 32., 32.), view_icon, view_tip, is_grid) {
             self.extra.library_view = self.extra.library_view.toggle_grid();
             self.save();
         }
         self.sort_button(ui, sub(c, w - 32., 2., 32., 32.), tr("Sort and view"));
+        let open_filters = if compact_filters && self.v.library_filters_open {
+            self.kinds(ui, sub(a, 16., y + 40., w, 28.))
+        } else {
+            0.
+        };
         let bottom = self.update_banner(ui, a);
         self.items(
             ui,
             Rect {
-                min: vec2(a.left(), a.top() + y + 40.),
+                min: vec2(a.left(), a.top() + y + 40. + open_filters),
                 max: vec2(a.max.x, a.max.y - bottom),
             },
             false,

@@ -1019,6 +1019,44 @@ impl Desk {
             ctx.set_popup(id, false);
         }
     }
+    /// The collapsed filter control of the Portfolio library. It names the active filter when
+    /// there is one; opening it reveals the same chips the other layouts show all the time.
+    pub fn library_filter_button(&mut self, ui: &mut Ui, a: Rect) {
+        let owner = match self.v.playlist_owner {
+            Some(PlaylistOwnerFilter::ByYou) => Some(tr("By you")),
+            Some(PlaylistOwnerFilter::BySpotify) => Some(tr("By Spotify")),
+            None => None,
+        };
+        let label = if let Some(owner) = owner {
+            owner.to_string()
+        } else if let Some(kind) = self.v.kind {
+            tr(KINDS[kind]).to_string()
+        } else if self.v.library_downloaded {
+            tr("Downloaded").to_string()
+        } else {
+            tr("Filter").to_string()
+        };
+        let active = self.v.kind.is_some() || self.v.playlist_owner.is_some() || self.v.library_downloaded;
+        let open = self.v.library_filters_open;
+        let (r, h) = hit_with(ui, "library-filters", a, |n| {
+            n.label(&label).expanded(open);
+        });
+        ui.painter().fill(a, 8., tone(0.05 * h));
+        let c = if active || open { text_color() } else { muted_color().lerp(text_color(), h) };
+        text(ui, sub(a, 2., 0., a.width() - 26., a.height()), &label, 12.5, Weight::Semibold, c);
+        ui.painter().icon(
+            vec2(a.right() - 15., a.center().y),
+            15.,
+            if open { Icon::ChevronUp } else { Icon::ChevronDown },
+            c,
+        );
+        if active || open {
+            ui.painter().fill(rect(a.left() + 2., a.bottom() - 1., a.width() - 4., 1.), 0., accent_color().fade(0.7));
+        }
+        if r.clicked() {
+            self.v.library_filters_open = !open;
+        }
+    }
     /// Filters for the kinds the library has, in as many lines as they need. Returns their height.
     pub fn kinds(&mut self, ui: &mut Ui, a: Rect) -> f32 {
         let size = 12.5;

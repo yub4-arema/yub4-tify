@@ -75,6 +75,16 @@ impl Desk {
                     ));
                 }
             }
+            Navigate => {
+                for (icon, label, route) in [
+                    (Icon::Layers, "Extensions", Route::extensions()),
+                    (Icon::Sparkles, "What's New", Route::Releases),
+                    (Icon::Folder, "Local files", Route::Files),
+                    (Icon::Clock, "History", Route::Listening),
+                ] {
+                    list.push(Entry::new(icon, tr(label), Do::Visit(route)))
+                }
+            }
             Create => {
                 for folder in [false, true] {
                     list.push(Entry::new(

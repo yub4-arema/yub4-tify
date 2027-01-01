@@ -64,6 +64,7 @@ impl Desk {
             Do::Change(Change::Like(t, _)) => self.like(ctx, &t),
             Do::Change(c) => self.change(ctx, c),
             Do::Open(r) => self.go(r),
+            Do::Visit(r) => self.visit(r),
             Do::Copy(u) => copy(ctx, &u),
             Do::CopyText { text, toast } => {
                 ctx.copy_text(text);
