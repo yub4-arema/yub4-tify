@@ -1745,6 +1745,8 @@ pub struct View {
     pub played_last: String,
     /// When the plays of the account were last asked for.
     pub played_asked: Option<Instant>,
+    /// The bottom player drew its inline save control in the latest frame.
+    pub bar_heart_visible: bool,
     /// The button the player menu grows from, also used by the expanded player.
     pub more: Rect,
     pub pitch_anchor: Rect,

@@ -624,6 +624,7 @@ impl Desk {
         self.track_line_with(ui, a, size, tempo, true)
     }
     fn track_line_with(&mut self, ui: &mut Ui, mut a: Rect, size: f32, tempo: Option<&mystify_core::mix::Tempo>, with_tempo: bool) {
+        self.v.bar_heart_visible = false;
         if a.width() < 24. {
             return;
         }
@@ -696,6 +697,7 @@ impl Desk {
                 a.max.x = (a.left() + column).min(a.right() - GAP - HEART);
             }
         }
+        self.v.bar_heart_visible = show_heart;
         let tempo_at = show_tempo.map(|b| (b, a.right() + TEMPO_GAP + b.width));
         let heart = tempo_at.map_or_else(
             || rect(a.right() + GAP, a.center().y - HEART * 0.5, HEART, HEART),
@@ -1201,7 +1203,10 @@ impl Desk {
             }
             use BarTool::*;
             for tool in [Shuffle, Repeat, Like, Song, Lyrics, Queue, Details, Friends, Devices, Output, Pitch, Canvas, Mini, Full] {
-                if width >= COMPACT_BAR && matches!(tool, Shuffle | Repeat | Like) {
+                if width >= COMPACT_BAR && matches!(tool, Shuffle | Repeat) {
+                    continue;
+                }
+                if width >= COMPACT_BAR && tool == Like && (expanded || self.v.bar_heart_visible) {
                     continue;
                 }
                 if (!expanded && self.extra.bar_tools.0.contains(&tool)) || !self.tool_enabled(tool) {

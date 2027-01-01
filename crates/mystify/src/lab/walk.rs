@@ -1863,6 +1863,7 @@ async fn player_bar_columns() {
             background(ctx, self.1, 0x8056fa);
             let a = rect(8., 8., self.2, if self.2 < playback::COMPACT_BAR { 104. } else { 76. });
             Panel::new("bar", a).padding(0.).show(ctx, |ui| self.0.player_bar(ui, a, self.2 < playback::COMPACT_BAR));
+            self.0.more_menu(ctx, self.2);
         }
     }
     let Walk { mut host, app: Demo(desk, glow, _), out, .. } = Walk::new((1060, 540)).await;
@@ -1893,21 +1894,34 @@ async fn player_bar_columns() {
                 assert!(heart.is_none());
                 continue;
             }
-            let heart = heart.expect("heart");
-            assert!(heart.right() < find(if (width as f32) < playback::COMPACT_BAR { "Previous" } else { "Shuffle" }).unwrap().left());
-            for label in [title, "E madk1d", second] {
-                if let Some(column) = find(label) {
-                    assert!(column.right() + 7. <= heart.left(), "{width}: {label}");
+            assert_eq!(heart.is_some(), bar.0.v.bar_heart_visible, "{width}: the menu state follows the inline save control");
+            if let Some(heart) = heart {
+                assert!(heart.right() < find(if (width as f32) < playback::COMPACT_BAR { "Previous" } else { "Shuffle" }).unwrap().left());
+                for label in [title, "E madk1d", second] {
+                    if let Some(column) = find(label) {
+                        assert!(column.right() + 7. <= heart.left(), "{width}: {label}");
+                    }
                 }
-            }
-            if width == 1040 && case == "artists" {
-                assert!((heart.left() - find(second).unwrap().right() - 8.).abs() < 1.);
+                if width == 1040 && case == "artists" {
+                    assert!((heart.left() - find(second).unwrap().right() - 8.).abs() < 1.);
+                }
             }
             let image = image::RgbaImage::from_raw(1060, 540, host.pixels()).unwrap();
             image::imageops::crop_imm(&image, 0, 0, width + 16, 112).to_image()
                 .save(out.join(format!("bar-{case}-{width}.png"))).unwrap();
         }
     }
+    // When the inline save control yields at the compact edge, More controls still carries it.
+    bar.2 = playback::COMPACT_BAR;
+    host.step(&mut bar, 0.05, &[]);
+    let find = |s: &str| host.ctx.access_nodes().iter().find(|n| n.label == s).map(|n| n.rect);
+    assert!(find("Add to Liked Songs").is_none(), "the setup needs the inline save control hidden");
+    let more = find("More controls").expect("more button").center();
+    for e in [E::PointerMoved(more), E::PointerDown, E::PointerUp] {
+        host.step(&mut bar, 0.05, &[e]);
+    }
+    host.step(&mut bar, 0.05, &[]);
+    assert!(host.ctx.access_nodes().iter().any(|n| n.label == "Liked"), "the save action stays in More controls");
 }
 
 #[tokio::test(flavor = "multi_thread")]
