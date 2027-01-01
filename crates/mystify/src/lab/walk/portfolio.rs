@@ -9,6 +9,14 @@ async fn dressed(size: (u32, u32), dark: bool) -> Walk {
     w.app.0.set_theme(&mut w.host.ctx, portfolio::THEME);
     seconds(&mut w, 1.).await;
     if dark {
+        // The theme extension reports its button when its script has run. That is not tied to
+        // page loading, so a fixed second made this walk depend on the speed of the machine.
+        let start = Instant::now();
+        while w.node("Dark colors").is_none() {
+            assert!(start.elapsed().as_secs() < 10, "the Portfolio theme button did not appear");
+            w.frames(1);
+            tokio::time::sleep(Duration::from_millis(30)).await;
+        }
         w.click("Dark colors");
         seconds(&mut w, 1.5).await;
         assert!(!css::light());
@@ -77,4 +85,16 @@ async fn portfolio_small() {
 #[ignore = "needs MYSTIFY_FIXTURE and a GPU"]
 async fn portfolio_wide() {
     pages(WIDE, false, "wide").await
+}
+
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "needs MYSTIFY_FIXTURE and a GPU"]
+async fn portfolio_library_search_keeps_filters_visible() {
+    let mut w = dressed(NORMAL, false).await;
+    w.click(tr("Search in Library"));
+    w.text("vera");
+    w.wait().await;
+    w.click(tr("Playlists"));
+    w.wait().await;
+    assert_eq!(w.desk().v.kind, Some(0), "filters stay usable while the library search is open");
 }

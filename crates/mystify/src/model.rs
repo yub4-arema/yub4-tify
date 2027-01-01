@@ -1684,6 +1684,8 @@ pub struct View {
     pub library_sort: Rect,
     /// The `⋯` button on the folded sidebar rail.
     pub rail_more: Rect,
+    /// Portfolio's library filter row is open instead of tucked into the control row.
+    pub library_filters_open: bool,
     /// The list that played last, and since when which ones did. Spotify learns that later.
     pub library_last: String,
     pub library_played: HashMap<String, String>,
@@ -1743,6 +1745,8 @@ pub struct View {
     pub played_last: String,
     /// When the plays of the account were last asked for.
     pub played_asked: Option<Instant>,
+    /// The bottom player drew its inline save control in the latest frame.
+    pub bar_heart_visible: bool,
     /// The button the player menu grows from, also used by the expanded player.
     pub more: Rect,
     pub pitch_anchor: Rect,

@@ -31,6 +31,8 @@ pub struct ImportDraft {
 pub enum Menu {
     ShuffleStyle,
     TrackColumns,
+    /// Secondary navigation grouped behind one button in the Portfolio top bar.
+    Navigate,
     Lyric {
         line: String,
         full: String,
@@ -120,6 +122,7 @@ impl Menu {
             Details(u, ..) => format!("details:{u}"),
             ShuffleStyle => "shuffle-style".into(),
             TrackColumns => "track-columns".into(),
+            Navigate => "navigate".into(),
             Lyric { .. } => "lyric".into(),
             Create => "create".into(),
             Edit { uri, folder, .. } => format!("edit:{uri}:{folder}"),
@@ -292,6 +295,8 @@ impl Entry {
 
 enum Do {
     Open(Route),
+    /// Sidebar-style navigation, with the same index and transition as pressing its button.
+    Visit(Route),
     Play(Route),
     QueueCollection(Route),
     Change(Change),

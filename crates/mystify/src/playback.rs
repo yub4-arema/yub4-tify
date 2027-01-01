@@ -271,7 +271,8 @@ pub fn active_line(l: &lyrics::Lyrics, ms: u64) -> Option<usize> {
 const BPM_SIZE: f32 = 11.;
 const TEMPO_GAP: f32 = 16.;
 const CHIP_HEIGHT: f32 = 17.;
-const MIN_TRACK_TEXT: f32 = 44.;
+/// Secondary controls wait until the song itself can keep at least this much width.
+const MIN_TRACK_TEXT: f32 = 112.;
 fn bpm_text(bpm: f32) -> Option<String> {
     (bpm.is_finite() && bpm > 0.).then(|| format!("{:.0} BPM", bpm))
 }
@@ -623,6 +624,7 @@ impl Desk {
         self.track_line_with(ui, a, size, tempo, true)
     }
     fn track_line_with(&mut self, ui: &mut Ui, mut a: Rect, size: f32, tempo: Option<&mystify_core::mix::Tempo>, with_tempo: bool) {
+        self.v.bar_heart_visible = false;
         if a.width() < 24. {
             return;
         }
@@ -684,17 +686,18 @@ impl Desk {
         if let Some(b) = show_tempo {
             // Tempo sits right after the text, with the heart after it as on Spotify's bar.
             let reserve = TEMPO_GAP + b.width;
-            show_heart = can_like && a.width() >= 72. + GAP + reserve + GAP + HEART;
+            show_heart = can_like && a.width() >= MIN_TRACK_TEXT + GAP + reserve + GAP + HEART;
             let room = (a.width() - reserve - if show_heart { GAP + HEART } else { 0. }).max(0.);
             a.max.x = a.left() + natural(ui, &t).min(room);
         } else {
-            show_heart = a.width() >= 72. + GAP + HEART && can_like;
+            show_heart = a.width() >= MIN_TRACK_TEXT + GAP + HEART && can_like;
             if show_heart {
                 // artist_links lays out each name and separator independently.
                 let column = natural(ui, &t);
                 a.max.x = (a.left() + column).min(a.right() - GAP - HEART);
             }
         }
+        self.v.bar_heart_visible = show_heart;
         let tempo_at = show_tempo.map(|b| (b, a.right() + TEMPO_GAP + b.width));
         let heart = tempo_at.map_or_else(
             || rect(a.right() + GAP, a.center().y - HEART * 0.5, HEART, HEART),
@@ -1200,7 +1203,10 @@ impl Desk {
             }
             use BarTool::*;
             for tool in [Shuffle, Repeat, Like, Song, Lyrics, Queue, Details, Friends, Devices, Output, Pitch, Canvas, Mini, Full] {
-                if width >= COMPACT_BAR && matches!(tool, Shuffle | Repeat | Like) {
+                if width >= COMPACT_BAR && matches!(tool, Shuffle | Repeat) {
+                    continue;
+                }
+                if width >= COMPACT_BAR && tool == Like && (expanded || self.v.bar_heart_visible) {
                     continue;
                 }
                 if (!expanded && self.extra.bar_tools.0.contains(&tool)) || !self.tool_enabled(tool) {
@@ -1712,10 +1718,10 @@ mod tests {
     }
     #[test]
     fn tempo_fits_only_with_room_for_text() {
-        assert!(tempo_fits(140., 46.), "a 760px window keeps room for the song");
-        assert!(!tempo_fits(92., 46.), "a 600px window is too narrow");
-        assert!(!tempo_fits(105.9, 46.));
-        assert!(tempo_fits(106., 46.));
+        assert!(tempo_fits(174., 46.), "a wide player keeps room for the song");
+        assert!(!tempo_fits(150., 46.), "a 760px window hides tempo before the song becomes a few letters");
+        assert!(!tempo_fits(173.9, 46.));
+        assert!(tempo_fits(174., 46.));
     }
     #[test]
     fn tempo_block_sits_right_of_text_between_the_two_lines() {
