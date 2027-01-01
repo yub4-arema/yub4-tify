@@ -469,8 +469,17 @@ impl Desk {
         let foreseen = self.v.foreseen.remove(&r);
         let stale = self.v.stale.remove(&r);
         match result {
-            Ok(_) if r == self.route && matches!(r, Route::Home(_)) && self.pages.contains_key(&r) && !stale => {
+            Ok(page) if r == self.route && matches!(r, Route::Home(_)) && self.pages.contains_key(&r) && !stale => {
                 self.v.loading_since = None;
+                // Keep the cards where they are, but let the time of day catch up.
+                if let (Some(Page::Home(current)), Page::Home(fresh)) = (self.pages.get(&r).map(AsRef::as_ref), page.as_ref()) {
+                    if current.greeting != fresh.greeting {
+                        let mut updated = current.clone();
+                        updated.greeting = fresh.greeting.clone();
+                        self.pages.insert(r.clone(), Arc::new(Page::Home(updated)));
+                        ctx.request_repaint();
+                    }
+                }
             }
             Ok(page) => self.page_ready(ctx, r, page),
             Err(e) => self.page_failed(ctx, r, e, foreseen, stale),
