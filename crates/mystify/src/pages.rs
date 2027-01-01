@@ -195,6 +195,10 @@ fn choice_widths(ui: &mut Ui, labels: &[&str]) -> Vec<f32> {
 fn columns(w: f32) -> usize {
     (w / 310.).floor().clamp(2., 4.) as usize
 }
+/// Height of a compact card row. Portfolio rows are taller so their second line can breathe.
+fn entry_height() -> f32 {
+    if css::spotify() && !portfolio::on() { 58. } else { ENTRY }
+}
 /// How many of `n` cards are shown, so that the last line has no gap.
 fn whole_lines(n: usize, cols: usize) -> usize {
     if n > cols { n - n % cols } else { n }
@@ -1378,11 +1382,15 @@ impl Desk {
         let widths = choice_widths(ui, labels);
         let facets = 32. + 40. * flow(&widths, 8., room).last().map_or(0, |p| p.1) as f32;
         let entries = h.and_then(|h| self.extra.home_sections(h).first().filter(|s| s.1).map(|s| s.0.cards.len()));
+        let row_h = entry_height();
         let grid = entries.map_or(0., |n| {
             let cols = columns(room);
-            16. + (whole_lines(n, cols).div_ceil(cols) as f32 * 66. - 8.).max(0.)
+            16. + (whole_lines(n, cols).div_ceil(cols) as f32 * (row_h + 8.) - 8.).max(0.)
         });
-        let card = rect(at.x, at.y + ABOVE, w, facets + grid + 2. * PAD);
+        let greeting = h.and_then(|h| (!h.greeting.trim().is_empty()).then_some(h.greeting.trim()));
+        let greeting_size = if room < 560. { 24. } else { 30. };
+        let head = greeting.map_or(0., |_| greeting_size + 20.);
+        let card = rect(at.x, at.y + ABOVE, w, head + facets + grid + 2. * PAD);
         let top = at.y - spotify::SIDE;
         let area = rect(ui.clip.left(), top, ui.clip.width(), card.bottom() + BELOW - top);
         if !self.v.rendering_old {
@@ -1390,8 +1398,11 @@ impl Desk {
         }
         let scene = portfolio::scene(ui.ctx);
         portfolio::card(&mut ui.painter(), scene, area, card);
-        ui.space(ABOVE + PAD + facets);
-        sub(card, PAD, PAD, room, facets)
+        if let Some(greeting) = greeting {
+            text(ui, sub(card, PAD, PAD, room, greeting_size + 10.), greeting, greeting_size, Weight::Bold, WHITE);
+        }
+        ui.space(ABOVE + PAD + head + facets);
+        sub(card, PAD, PAD + head, room, facets)
     }
     fn home_body(&mut self, ui: &mut Ui, h: &HomeData) {
         let sections = self.extra.home_sections(h);
@@ -1418,7 +1429,7 @@ impl Desk {
             let pad = if on_card { portfolio::PAD } else { 0. };
             let cols = columns(ui.available_width() - 2. * pad);
             let n = whole_lines(s.cards.len(), cols);
-            let cells_h = if css::spotify() { 58. } else { ENTRY };
+            let cells_h = entry_height();
             let a = Rect { min: ui.next_pos() + vec2(pad, 0.), max: ui.max_rect.max - vec2(pad, 0.) };
             let used = ui.in_rect_sized("shortcuts", a, |ui| {
                 ui.spacing = 0.;
@@ -1466,14 +1477,22 @@ impl Desk {
     fn discover_button(&mut self, ui: &mut Ui, labels: &[&str]) {
         let Some(seed) = self.discover_seed() else { return };
         let label = tr("Quick discover");
-        let w = ui.ctx.measure(label, 13.5, Weight::Semibold).x + 52.;
+        let own = portfolio::on();
+        let shown = if own { format!("{} →", label) } else { label.into() };
+        let w = ui.ctx.measure(&shown, 13.5, Weight::Semibold).x + if own { 4. } else { 52. };
         let taken: f32 = choice_widths(ui, labels).iter().map(|w| w + 8.).sum();
         let line = ui.available_width();
         if taken + 12. + w > line {
             return;
         }
         let at = ui.next_pos();
-        if pill(ui, "discover", rect(at.x + line - w, at.y, w, 32.), label, Some(Icon::Wave), false) {
+        let b = rect(at.x + line - w, at.y, w, 32.);
+        let pressed = if own {
+            link_text_ex(ui, "discover", b, &shown, 13.5, Weight::Semibold, MUTED).0
+        } else {
+            pill(ui, "discover", b, &shown, Some(Icon::Wave), false)
+        };
+        if pressed {
             self.start_discover(ui.ctx, seed)
         }
     }
@@ -1508,7 +1527,7 @@ impl Desk {
             ui.space(20.);
             section_title(ui, if title.is_empty() { tr("Earlier") } else { &title });
             ui.space(8.);
-            let cells_h = if css::spotify() { 58. } else { ENTRY };
+            let cells_h = entry_height();
             for (n, b) in cells(ui, group.len(), cols, vec2(12., 8.), cells_h) {
                 let i = &group[n];
                 let round = i.kind == EntityKind::Artist;
@@ -2015,10 +2034,12 @@ impl Desk {
         let art = sub(b, 0., 0., w, w);
         self.card(ui, key, b, c, menu, (art, c.round), |d, ui, r, h| {
             let (down, flat) = (press(ui, r), css::spotify());
-            if flat {
+            if flat && !portfolio::on() {
                 ui.painter().fill(b.expand(12.), 6., tone(0.08 * h))
             }
-            let (size, weight, small) = if flat { (14.5, Weight::Regular, 12.5) } else { (14.5, Weight::Semibold, 13.) };
+            let own = portfolio::on();
+            let weight = if own { Weight::Bold } else if flat { Weight::Regular } else { Weight::Semibold };
+            let (size, small) = if flat { (14.5, 12.5) } else { (14.5, 13.) };
             d.cover(ui, art.shrink(down * 2.), &c.art, c.round, fallback(c));
             if d.v.own.is_fresh(&c.uri) {
                 let label = tr("New");
@@ -2027,7 +2048,13 @@ impl Desk {
                 center(ui, badge, label, 11.5, Weight::Bold, Color::BLACK);
             }
             let on = d.audio.is_context_active(&c.uri);
-            text(ui, sub(b, 1., w + 7., w - 2., 21.), item_title(&c.uri, &c.title), size, weight, if on { accent_color() } else { text_color() });
+            let title = item_title(&c.uri, &c.title);
+            let ink = if on { accent_color() } else { text_color() };
+            text(ui, sub(b, 1., w + 7., w - 2., 21.), title, size, weight, ink);
+            if own && h > 0.01 {
+                let tw = ui.ctx.measure(title, size, weight).x.min(w - 2.);
+                ui.painter().fill(rect(b.left() + 1., b.top() + w + 26., tw, 1.), 0., ink.fade(0.65 * h));
+            }
             text(ui, sub(b, 1., w + 27., w - 2., 19.), &i18n::subtitle(&strip_html(&c.subtitle)), small, Weight::Regular, MUTED);
             let z = (w * 0.26).clamp(36., 48.);
             let shown = h.max(d.plays(c));
@@ -2042,17 +2069,27 @@ impl Desk {
         let flat = css::spotify();
         let art = if flat { sub(b, 0., 0., b.height(), b.height()) } else { sub(b, 4., 4., ENTRY - 8., ENTRY - 8.) };
         self.card(ui, ("entry", n, &c.uri), b, c, self.card_target(c), (art, false), |d, ui, r, h| {
-            ui.painter().fill(b, if flat { 4. } else { 10. }, tone(if portfolio::on() { 0.08 * h } else if flat { 0.1 + 0.1 * h } else { 0.07 + 0.06 * h }));
+            ui.painter().fill(b, if flat { 4. } else { 10. }, tone(if portfolio::on() { 0.04 * h } else if flat { 0.1 + 0.1 * h } else { 0.07 + 0.06 * h }));
             // Square for artists too, so a grid of these keeps one left edge.
             d.cover(ui, art, &c.art, false, fallback(c));
             let w = b.width() - 82. - 44. * h.max(on as u8 as f32);
-            // In the history a song and its album may lie side by side.
-            let line = !flat || matches!(d.route, Route::Recents(_));
+            // In the history a song and its album may lie side by side. Portfolio rows read like
+            // the site's lists: a strong title and a quieter line of metadata.
+            let own = portfolio::on();
+            let line = !flat || own || matches!(d.route, Route::Recents(_));
             let (x, y, weight) = (if flat { 76. } else { 72. }, if line { 10. } else { 21. }, if flat { Weight::Bold } else { Weight::Semibold });
             let w = w + 72. - x;
-            text(ui, sub(b, x, y, w, 22.), item_title(&c.uri, &c.title), if flat { 12.5 } else { 15. }, weight, if on { accent_color() } else { text_color() });
+            let title = item_title(&c.uri, &c.title);
+            let size = if own { 13.5 } else if flat { 12.5 } else { 15. };
+            let ink = if on { accent_color() } else { text_color() };
+            text(ui, sub(b, x, y, w, 22.), title, size, weight, ink);
+            if own && h > 0.01 {
+                let tw = ui.ctx.measure(title, size, weight).x.min(w);
+                let underline = rect(b.left() + x, b.top() + y + 18.5, tw, 1.);
+                ui.painter().fill(underline, 0., ink.fade(0.65 * h));
+            }
             if line {
-                text(ui, sub(b, x, 33., w, 19.), &i18n::subtitle(&strip_html(&c.subtitle)), if flat { 11.5 } else { 13. }, Weight::Regular, MUTED)
+                text(ui, sub(b, x, 33., w, 19.), &i18n::subtitle(&strip_html(&c.subtitle)), if own { 12. } else if flat { 11.5 } else { 13. }, Weight::Regular, MUTED)
             }
             let a = sub(b, b.width() - 48., 14., 36., 36.);
             if on && h < 0.99 {

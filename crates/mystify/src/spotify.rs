@@ -701,9 +701,11 @@ impl Desk {
         self.hero_cover(ui, sub(a, 0., 0., z, z), art, round, fallback);
         let b = Rect { min: vec2(a.left() + z + 24., a.top()), max: a.max };
         let w = b.width();
-        let sizes = if portfolio::on() { [44., 36., 26.] } else if z > 180. { [86., 65., 43.] } else if z > 130. { [58., 43., 29.] } else { [36., 29., 22.] };
-        let one = sizes.into_iter().find(|s| ui.ctx.measure(title, *s, Weight::Black).x <= w);
-        let l = clamp(ui, title, one.unwrap_or(sizes[2]), Weight::Black, w, if one.is_some() { 1 } else { 2 });
+        let own = portfolio::on();
+        let sizes = if own { [40., 32., 26.] } else if z > 180. { [86., 65., 43.] } else if z > 130. { [58., 43., 29.] } else { [36., 29., 22.] };
+        let weight = if own { Weight::Bold } else { Weight::Black };
+        let one = sizes.into_iter().find(|s| ui.ctx.measure(title, *s, weight).x <= w);
+        let l = clamp(ui, title, one.unwrap_or(sizes[2]), weight, w, if one.is_some() { 1 } else { 2 });
         let y = a.bottom() - below - l.size.y;
         ui.painter().text(vec2(b.left(), y.round()), &l, text_color());
         let mut x = 0.;

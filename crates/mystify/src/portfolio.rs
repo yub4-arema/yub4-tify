@@ -11,7 +11,7 @@ pub const THEME: &str = "gallery:portfolio";
 /// The family name of the font of the site, which comes with the app.
 pub const FONT: &str = "LINE Seed JP";
 /// From the edge of the card to what is on it.
-pub const PAD: f32 = 20.;
+pub const PAD: f32 = 28.;
 /// Room above the card on Home.
 pub const ABOVE: f32 = 28.;
 /// From the card on Home to the first shelf. The scene ends on the way.
