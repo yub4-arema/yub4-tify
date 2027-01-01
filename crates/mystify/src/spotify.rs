@@ -620,7 +620,7 @@ impl Desk {
             self.save();
         }
         self.sort_button(ui, sub(c, w - 32., 2., 32., 32.), tr("Sort and view"));
-        let open_filters = if compact_filters && self.v.library_filters_open {
+        let open_filters = if compact_filters && (self.v.library_filters_open || self.v.library_search) {
             self.kinds(ui, sub(a, 16., y + 40., w, 28.))
         } else {
             0.

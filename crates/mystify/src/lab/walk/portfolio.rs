@@ -86,3 +86,15 @@ async fn portfolio_small() {
 async fn portfolio_wide() {
     pages(WIDE, false, "wide").await
 }
+
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "needs MYSTIFY_FIXTURE and a GPU"]
+async fn portfolio_library_search_keeps_filters_visible() {
+    let mut w = dressed(NORMAL, false).await;
+    w.click(tr("Search in Library"));
+    w.text("vera");
+    w.wait().await;
+    w.click(tr("Playlists"));
+    w.wait().await;
+    assert_eq!(w.desk().v.kind, Some(0), "filters stay usable while the library search is open");
+}
